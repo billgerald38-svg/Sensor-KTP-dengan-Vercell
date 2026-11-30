@@ -95,38 +95,44 @@
                 </div>
             </div>
 
-            <!-- CONTAINER 2: UPLOAD & INTERAKTIF PAN/ZOOM/ROTATE PENUH -->
+         <!-- CONTAINER 2: UPLOAD & INTERAKTIF PINCH / CORNER-HANDLE RESIZE -->
             <div id="upload-container" class="hidden w-full max-w-2xl mx-auto">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <p class="text-xs text-slate-600">Geser ke segala arah, atur zoom, atau putar agar KTP pas penuh di bingkai:</p>
+                    <p class="text-xs text-slate-600">
+                        <span class="hidden sm:inline">Geser gambar atau tarik titik sudut untuk memperbesar/memperkecil:</span>
+                        <span class="sm:hidden">Geser dengan 1 jari atau cubit (pinch) 2 jari untuk zoom:</span>
+                    </p>
                     <div class="flex items-center gap-1.5">
                         <button type="button" id="btn-reset-pos" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold rounded shadow-sm transition">
-                            ⟲ Reset Posisi
+                            ⟲ Reset
                         </button>
                         <button type="button" id="btn-rotate-left" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold rounded shadow-sm transition">
-                            ↺ Putar -90°
+                            ↺ -90°
                         </button>
                         <button type="button" id="btn-rotate-right" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold rounded shadow-sm transition">
-                            ↻ Putar +90°
+                            ↻ +90°
                         </button>
                     </div>
                 </div>
 
-                <!-- Bingkai Penuh 1.586:1 (Tidak ada kotak crop kecil di tengah) -->
-                <div id="upload-stage" class="relative w-full aspect-[1.586/1] bg-slate-900 rounded-lg overflow-hidden cursor-grab active:cursor-grabbing touch-none select-none shadow-inner">
-                    <img id="image-to-crop" src="" alt="Preview Upload" draggable="false" class="absolute top-1/2 left-1/2 max-w-none origin-center pointer-events-none">
+                <!-- Bingkai Penuh 1.586:1 -->
+                <div id="upload-stage" class="relative w-full aspect-[1.586/1] bg-slate-900 rounded-lg overflow-hidden touch-none select-none shadow-inner">
+                    
+                    <!-- Pembungkus Gambar + 4 Titik Sudut Resize (Bounding Box) -->
+                    <div id="image-wrapper" class="absolute top-1/2 left-1/2 origin-center cursor-move border border-sky-400/80">
+                        <img id="image-to-crop" src="" alt="Preview Upload" draggable="false" class="block max-w-none pointer-events-none">
+                        
+                        <!-- Titik Tarik Sudut (MS Word Style) -->
+                        <div data-handle="nw" class="resize-handle hidden sm:block absolute -top-2.5 -left-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow cursor-nwse-resize z-20"></div>
+                        <div data-handle="ne" class="resize-handle hidden sm:block absolute -top-2.5 -right-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow cursor-nesw-resize z-20"></div>
+                        <div data-handle="sw" class="resize-handle hidden sm:block absolute -bottom-2.5 -left-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow cursor-nesw-resize z-20"></div>
+                        <div data-handle="se" class="resize-handle hidden sm:block absolute -bottom-2.5 -right-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow cursor-nwse-resize z-20"></div>
+                    </div>
+
+                    <!-- Overlay Garis Panduan KTP -->
                     <div id="cropper-guide-clone" class="absolute inset-0 pointer-events-none z-10"></div>
                 </div>
-
-                <!-- Kontrol Zoom In / Zoom Out -->
-                <div class="mt-2.5 flex items-center gap-3 bg-slate-100 px-3 py-2 rounded-lg border border-slate-200">
-                    <span class="text-xs font-semibold text-slate-600">🔍 Zoom:</span>
-                    <button type="button" id="btn-zoom-out" class="w-8 h-8 bg-white border border-slate-300 rounded font-bold text-slate-700 hover:bg-slate-50 active:scale-95 transition">−</button>
-                    <input type="range" id="zoom-slider" min="0.1" max="4" step="0.01" value="1" class="flex-1 accent-emerald-600 cursor-pointer">
-                    <button type="button" id="btn-zoom-in" class="w-8 h-8 bg-white border border-slate-300 rounded font-bold text-slate-700 hover:bg-slate-50 active:scale-95 transition">+</button>
-                </div>
             </div>
-
             <!-- CONTAINER 3: HASIL DARI SERVER PYTHON -->
             <div id="result-container" class="hidden relative w-full max-w-2xl mx-auto">
                 <img id="result-image" src="" alt="Hasil Sensor KTP" class="w-full h-auto rounded-lg shadow-md border border-slate-300">
@@ -230,8 +236,6 @@
         const btnModeCamera = document.getElementById('btn-mode-camera');
         const inputUpload = document.getElementById('input-upload');
         const imageToCrop = document.getElementById('image-to-crop');
-        const uploadStage = document.getElementById('upload-stage');
-        const zoomSlider = document.getElementById('zoom-slider');
 
         const btnCapture = document.getElementById('btn-capture');
         const btnConfirmCrop = document.getElementById('btn-confirm-crop');
@@ -247,11 +251,6 @@
 
         let currentStream = null;
         let rawBase64Image = null;
-
-        // State transformasi untuk mode upload (geser segala arah, zoom, rotasi)
-        let imgState = { x: 0, y: 0, scale: 1, rotation: 0 };
-        let isDragging = false;
-        let dragStart = { x: 0, y: 0 };
 
         function updateImageTransform() {
             imageToCrop.style.transform = `translate(calc(-50% + ${imgState.x}px), calc(-50% + ${imgState.y}px)) rotate(${imgState.rotation}deg) scale(${imgState.scale})`;
@@ -300,6 +299,62 @@
         }
 
         // 2. UPLOAD & PENYESUAIAN POSISI PENUH (TANPA KOTAK CROP KECIL)
+const uploadStage = document.getElementById('upload-stage');
+        const imageWrapper = document.getElementById('image-wrapper');
+        const resizeHandles = document.querySelectorAll('.resize-handle');
+
+        let imgState = { x: 0, y: 0, scale: 1, rotation: 0 };
+        let minScale = 0.1;
+        let maxScale = 5.0;
+
+        const activePointers = new Map();
+        let interactionMode = null; // 'pan' | 'pinch' | 'resize'
+        let dragStart = { x: 0, y: 0 };
+        let initialPinchDist = 0;
+        let initialScale = 1;
+        let initialCornerDist = 1;
+
+        function updateImageTransform() {
+            imageWrapper.style.transform = `translate(calc(-50% + ${imgState.x}px), calc(-50% + ${imgState.y}px)) rotate(${imgState.rotation}deg) scale(${imgState.scale})`;
+            
+            const invScale = 1 / imgState.scale;
+            resizeHandles.forEach(handle => {
+                handle.style.transform = `scale(${invScale})`;
+            });
+        }
+
+        function fitImageToStage() {
+            if (!imageToCrop.naturalWidth) return;
+            const stageW = uploadStage.clientWidth || 640;
+            const stageH = uploadStage.clientHeight || Math.round(640 / 1.586);
+
+            const isRotated = Math.abs(imgState.rotation % 180) === 90;
+            const effW = isRotated ? imageToCrop.naturalHeight : imageToCrop.naturalWidth;
+            const effH = isRotated ? imageToCrop.naturalWidth : imageToCrop.naturalHeight;
+
+            const fitScale = Math.max(stageW / effW, stageH / effH);
+            minScale = fitScale * 0.25;
+            maxScale = fitScale * 4.5;
+
+            imgState.x = 0;
+            imgState.y = 0;
+            imgState.scale = fitScale;
+            updateImageTransform();
+        }
+
+        function getDistance(p1, p2) {
+            return Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY);
+        }
+
+        function getStageCenter() {
+            const rect = uploadStage.getBoundingClientRect();
+            return {
+                x: rect.left + rect.width / 2 + imgState.x,
+                y: rect.top + rect.height / 2 + imgState.y
+            };
+        }
+
+        // 2. UPLOAD & INISIALISASI BOUNDING BOX
         inputUpload.addEventListener('change', function (e) {
             const file = e.target.files[0];
             if (!file) return;
@@ -324,57 +379,85 @@
             reader.readAsDataURL(file);
         });
 
-        // Kontrol Geser ke Segala Arah (Kanan, Kiri, Atas, Bawah, Diagonal)
+        // Listener khusus titik sudut (PC Corner Resize seperti MS Word)
+        resizeHandles.forEach(handle => {
+            handle.addEventListener('pointerdown', (e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                interactionMode = 'resize';
+                initialScale = imgState.scale;
+                const center = getStageCenter();
+                initialCornerDist = Math.max(10, Math.hypot(e.clientX - center.x, e.clientY - center.y));
+                uploadStage.setPointerCapture(e.pointerId);
+            });
+        });
+
+        // Listener utama stage: 1 jari/mouse untuk Pan, 2 jari untuk Pinch-to-Zoom
         uploadStage.addEventListener('pointerdown', (e) => {
+            if (interactionMode === 'resize') return;
             e.preventDefault();
-            isDragging = true;
-            dragStart = { x: e.clientX - imgState.x, y: e.clientY - imgState.y };
+            activePointers.set(e.pointerId, e);
             uploadStage.setPointerCapture(e.pointerId);
+
+            if (activePointers.size === 1) {
+                interactionMode = 'pan';
+                dragStart = { x: e.clientX - imgState.x, y: e.clientY - imgState.y };
+            } else if (activePointers.size === 2) {
+                interactionMode = 'pinch';
+                const [p1, p2] = Array.from(activePointers.values());
+                initialPinchDist = Math.max(10, getDistance(p1, p2));
+                initialScale = imgState.scale;
+            }
         });
 
         uploadStage.addEventListener('pointermove', (e) => {
-            if (!isDragging) return;
-            imgState.x = e.clientX - dragStart.x;
-            imgState.y = e.clientY - dragStart.y;
-            updateImageTransform();
+            if (interactionMode === 'resize') {
+                const center = getStageCenter();
+                const currentDist = Math.hypot(e.clientX - center.x, e.clientY - center.y);
+                const newScale = initialScale * (currentDist / initialCornerDist);
+                imgState.scale = Math.min(Math.max(newScale, minScale), maxScale);
+                updateImageTransform();
+                return;
+            }
+
+            if (!activePointers.has(e.pointerId)) return;
+            activePointers.set(e.pointerId, e);
+
+            if (interactionMode === 'pan' && activePointers.size === 1) {
+                imgState.x = e.clientX - dragStart.x;
+                imgState.y = e.clientY - dragStart.y;
+                updateImageTransform();
+            } else if (interactionMode === 'pinch' && activePointers.size === 2) {
+                const [p1, p2] = Array.from(activePointers.values());
+                const currentDist = getDistance(p1, p2);
+                const newScale = initialScale * (currentDist / initialPinchDist);
+                imgState.scale = Math.min(Math.max(newScale, minScale), maxScale);
+                updateImageTransform();
+            }
         });
 
-        uploadStage.addEventListener('pointerup', (e) => {
-            isDragging = false;
+        function endPointerInteraction(e) {
+            activePointers.delete(e.pointerId);
             if (uploadStage.hasPointerCapture(e.pointerId)) {
                 uploadStage.releasePointerCapture(e.pointerId);
             }
-        });
-        uploadStage.addEventListener('pointercancel', () => { isDragging = false; });
 
-        // Kontrol Zoom (Slider, Tombol +/-, dan Scroll Mouse)
-        function applyZoom(newScale) {
-            const minS = parseFloat(zoomSlider.min);
-            const maxS = parseFloat(zoomSlider.max);
-            imgState.scale = Math.min(Math.max(newScale, minS), maxS);
-            zoomSlider.value = imgState.scale;
-            updateImageTransform();
+            if (activePointers.size === 1) {
+                const remainingPointer = Array.from(activePointers.values())[0];
+                interactionMode = 'pan';
+                dragStart = {
+                    x: remainingPointer.clientX - imgState.x,
+                    y: remainingPointer.clientY - imgState.y
+                };
+            } else if (activePointers.size === 0) {
+                interactionMode = null;
+            }
         }
 
-        zoomSlider.addEventListener('input', (e) => {
-            applyZoom(parseFloat(e.target.value));
-        });
+        uploadStage.addEventListener('pointerup', endPointerInteraction);
+        uploadStage.addEventListener('pointercancel', endPointerInteraction);
 
-        document.getElementById('btn-zoom-in').addEventListener('click', () => {
-            applyZoom(imgState.scale * 1.15);
-        });
-
-        document.getElementById('btn-zoom-out').addEventListener('click', () => {
-            applyZoom(imgState.scale / 1.15);
-        });
-
-        uploadStage.addEventListener('wheel', (e) => {
-            e.preventDefault();
-            const factor = e.deltaY < 0 ? 1.08 : 1 / 1.08;
-            applyZoom(imgState.scale * factor);
-        }, { passive: false });
-
-        // Kontrol Rotasi & Reset Posisi
+        // Kontrol Rotasi & Reset
         document.getElementById('btn-rotate-left').addEventListener('click', () => {
             imgState.rotation = (imgState.rotation - 90) % 360;
             fitImageToStage();
@@ -389,7 +472,6 @@
             imgState.rotation = 0;
             fitImageToStage();
         });
-
         // 3. AMBIL FOTO DARI KAMERA
         btnCapture.addEventListener('click', () => {
             if (!videoFeed.videoWidth) return;
