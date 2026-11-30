@@ -4,23 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KTP Shield Indonesia - Python & Tailwind</title>
-    
-    <!-- Tailwind CSS via CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Cropper.js CSS via CDN -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" />
-    
-    <style>
-        .cropper-container {
-            width: 100% !important;
-            height: 100% !important;
-        }
-        .cropper-view-box,
-        .cropper-face {
-            outline: none !important;
-        }
-    </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen">
 
@@ -64,11 +48,10 @@
             <div id="camera-container" class="relative w-full max-w-2xl mx-auto bg-black rounded-lg overflow-hidden aspect-[1.586/1] shadow-inner">
                 <video id="video-feed" autoplay playsinline class="w-full h-full object-cover"></video>
                 
-                <!-- OVERLAY GARIS PANDUAN E-KTP INDONESIA -->
-<!-- OVERLAY GARIS PANDUAN E-KTP INDONESIA (TERKALIBRASI & TIPIS) -->
+                <!-- OVERLAY GARIS PANDUAN E-KTP INDONESIA (TERKALIBRASI & TIPIS) -->
                 <div id="ktp-guide-overlay" class="absolute inset-0 pointer-events-none p-[1.5%] flex flex-col gap-[1.5%] border border-emerald-400/80 select-none leading-none">
                     
-                    <!-- Header Provinsi (Lebih Tipis) -->
+                    <!-- Header Provinsi -->
                     <div class="w-full h-[11%] border border-dashed border-yellow-300/80 bg-yellow-300/10 rounded-sm flex items-center justify-center">
                         <span class="text-[8px] sm:text-[10px] font-semibold text-white tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">PROVINSI / KABUPATEN</span>
                     </div>
@@ -76,42 +59,34 @@
                     <!-- Area Utama (Kiri & Kanan) -->
                     <div class="w-full h-[87.5%] flex justify-between gap-[2%]">
                         
-                        <!-- Kolom Kiri: Data Teks (Rapat sesuai e-KTP asli) -->
+                        <!-- Kolom Kiri: Data Teks -->
                         <div class="w-[68%] h-full flex flex-col gap-[1.2%]">
-                            <!-- NIK -->
                             <div class="w-full h-[8%] border border-dashed border-cyan-300 bg-cyan-300/15 rounded-sm flex items-center px-1.5">
                                 <span class="text-[8px] sm:text-[10px] font-semibold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">NIK (16 Digit)</span>
                             </div>
-                            <!-- Nama -->
                             <div class="w-full h-[4.5%] border border-dashed border-white/75 bg-white/10 rounded-sm flex items-center px-1.5">
                                 <span class="text-[8px] sm:text-[10px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Nama Lengkap</span>
                             </div>
-                            <!-- Tempat / Tgl Lahir -->
                             <div class="w-full h-[4.5%] border border-dashed border-white/75 bg-white/10 rounded-sm flex items-center px-1.5">
                                 <span class="text-[8px] sm:text-[10px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Tempat / Tgl Lahir</span>
                             </div>
-                            <!-- Jenis Kelamin & Gol Darah (Spacer tipis agar Alamat sejajar 0.380) -->
                             <div class="w-full h-[6%] flex items-center px-1.5">
                                 <span class="text-[7px] sm:text-[9px] text-white/60 drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">Jenis Kelamin</span>
                             </div>
-                            <!-- Alamat (Lebih Ringkas) -->
                             <div class="w-full h-[21%] border border-dashed border-white/75 bg-white/10 rounded-sm flex items-center px-1.5">
                                 <span class="text-[8px] sm:text-[10px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Alamat, RT/RW, Kel/Desa, Kec</span>
                             </div>
-                            <!-- Agama, Status, Pekerjaan, Kewarganegaraan -->
                             <div class="w-full flex-1 border border-dashed border-white/40 rounded-sm flex items-center px-1.5">
                                 <span class="text-[8px] sm:text-[9px] text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Agama, Status, Pekerjaan, Berlaku</span>
                             </div>
                         </div>
 
-                        <!-- Kolom Kanan: Pas Foto & TTD (TTD Lebih Tinggi) -->
+                        <!-- Kolom Kanan: Pas Foto & TTD -->
                         <div class="w-[30%] h-full flex flex-col justify-between gap-[2%]">
-                            <!-- Pas Foto -->
                             <div class="w-full h-[62%] border border-dashed border-rose-400 bg-rose-400/15 rounded-sm flex flex-col items-center justify-center text-center p-1">
                                 <span class="text-[9px] sm:text-[11px] font-bold text-rose-200 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">PAS FOTO</span>
                                 <span class="text-[7px] sm:text-[8px] text-white/90 leading-tight mt-0.5 drop-shadow">Wajah di dalam kotak</span>
                             </div>
-                            <!-- Tanggal Terbit & TTD (Dipertinggi agar muat kota + tanggal + TTD) -->
                             <div class="w-full h-[36%] border border-dashed border-white/80 bg-white/10 rounded-sm flex items-center justify-center text-center p-1">
                                 <span class="text-[8px] sm:text-[10px] font-semibold text-white leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Kota, Tgl Terbit<br>&amp; TTD</span>
                             </div>
@@ -119,12 +94,15 @@
                     </div>
                 </div>
             </div>
-            <!-- CONTAINER 2: UPLOAD & CROPPER -->
- <!-- CONTAINER 2: UPLOAD & INTERAKTIF PAN/ZOOM/ROTATE -->
+
+            <!-- CONTAINER 2: UPLOAD & INTERAKTIF PAN/ZOOM/ROTATE PENUH -->
             <div id="upload-container" class="hidden w-full max-w-2xl mx-auto">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <p class="text-xs text-slate-600">Geser foto, atur zoom, atau putar agar KTP pas penuh dengan garis panduan:</p>
+                    <p class="text-xs text-slate-600">Geser ke segala arah, atur zoom, atau putar agar KTP pas penuh di bingkai:</p>
                     <div class="flex items-center gap-1.5">
+                        <button type="button" id="btn-reset-pos" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold rounded shadow-sm transition">
+                            ⟲ Reset Posisi
+                        </button>
                         <button type="button" id="btn-rotate-left" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold rounded shadow-sm transition">
                             ↺ Putar -90°
                         </button>
@@ -134,7 +112,7 @@
                     </div>
                 </div>
 
-                <!-- Bingkai Penuh 1.586:1 (Semua area dalam kotak ini yang akan dikirim ke Python) -->
+                <!-- Bingkai Penuh 1.586:1 (Tidak ada kotak crop kecil di tengah) -->
                 <div id="upload-stage" class="relative w-full aspect-[1.586/1] bg-slate-900 rounded-lg overflow-hidden cursor-grab active:cursor-grabbing touch-none select-none shadow-inner">
                     <img id="image-to-crop" src="" alt="Preview Upload" draggable="false" class="absolute top-1/2 left-1/2 max-w-none origin-center pointer-events-none">
                     <div id="cropper-guide-clone" class="absolute inset-0 pointer-events-none z-10"></div>
@@ -143,16 +121,15 @@
                 <!-- Kontrol Zoom In / Zoom Out -->
                 <div class="mt-2.5 flex items-center gap-3 bg-slate-100 px-3 py-2 rounded-lg border border-slate-200">
                     <span class="text-xs font-semibold text-slate-600">🔍 Zoom:</span>
-                    <button type="button" id="btn-zoom-out" class="w-7 h-7 bg-white border border-slate-300 rounded font-bold text-slate-700 hover:bg-slate-50">−</button>
-                    <input type="range" id="zoom-slider" min="0.2" max="3" step="0.02" value="1" class="flex-1 accent-emerald-600 cursor-pointer">
-                    <button type="button" id="btn-zoom-in" class="w-7 h-7 bg-white border border-slate-300 rounded font-bold text-slate-700 hover:bg-slate-50">+</button>
+                    <button type="button" id="btn-zoom-out" class="w-8 h-8 bg-white border border-slate-300 rounded font-bold text-slate-700 hover:bg-slate-50 active:scale-95 transition">−</button>
+                    <input type="range" id="zoom-slider" min="0.1" max="4" step="0.01" value="1" class="flex-1 accent-emerald-600 cursor-pointer">
+                    <button type="button" id="btn-zoom-in" class="w-8 h-8 bg-white border border-slate-300 rounded font-bold text-slate-700 hover:bg-slate-50 active:scale-95 transition">+</button>
                 </div>
             </div>
 
             <!-- CONTAINER 3: HASIL DARI SERVER PYTHON -->
             <div id="result-container" class="hidden relative w-full max-w-2xl mx-auto">
                 <img id="result-image" src="" alt="Hasil Sensor KTP" class="w-full h-auto rounded-lg shadow-md border border-slate-300">
-                <!-- Indikator Loading saat Python memproses -->
                 <div id="loading-overlay" class="hidden absolute inset-0 bg-slate-900/60 rounded-lg flex flex-col items-center justify-center text-white">
                     <div class="w-8 h-8 border-4 border-white border-t-transparent rounded-full animate-spin mb-2"></div>
                     <span class="text-sm font-medium">Memproses di Python...</span>
@@ -180,7 +157,6 @@
                     <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider">3. Pilih Bagian yang Akan Disensor</h2>
                     <p class="text-xs text-slate-500">Setiap perubahan akan otomatis dikirim ulang ke Python.</p>
                 </div>
-                <!-- Pilihan Mode Sensor: Hitam vs Blur -->
                 <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-lg border border-slate-200">
                     <span class="text-xs font-semibold text-slate-600 pl-1">Gaya Sensor:</span>
                     <select id="censor-mode" class="text-xs font-medium bg-white border border-slate-300 rounded px-2 py-1 outline-none">
@@ -242,9 +218,6 @@
 
     </main>
 
-    <!-- Cropper.js Script via CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
-
     <!-- Script Penghubung ke Backend Python (/proses-ktp) -->
     <script>
         const videoFeed = document.getElementById('video-feed');
@@ -257,6 +230,8 @@
         const btnModeCamera = document.getElementById('btn-mode-camera');
         const inputUpload = document.getElementById('input-upload');
         const imageToCrop = document.getElementById('image-to-crop');
+        const uploadStage = document.getElementById('upload-stage');
+        const zoomSlider = document.getElementById('zoom-slider');
 
         const btnCapture = document.getElementById('btn-capture');
         const btnConfirmCrop = document.getElementById('btn-confirm-crop');
@@ -271,8 +246,36 @@
         const btnApplyWm = document.getElementById('btn-apply-wm');
 
         let currentStream = null;
-        let cropperInstance = null;
-        let rawBase64Image = null; // Menyimpan gambar mentah sebelum dikirim ke Python
+        let rawBase64Image = null;
+
+        // State transformasi untuk mode upload (geser segala arah, zoom, rotasi)
+        let imgState = { x: 0, y: 0, scale: 1, rotation: 0 };
+        let isDragging = false;
+        let dragStart = { x: 0, y: 0 };
+
+        function updateImageTransform() {
+            imageToCrop.style.transform = `translate(calc(-50% + ${imgState.x}px), calc(-50% + ${imgState.y}px)) rotate(${imgState.rotation}deg) scale(${imgState.scale})`;
+        }
+
+        function fitImageToStage() {
+            if (!imageToCrop.naturalWidth) return;
+            const stageW = uploadStage.clientWidth || 640;
+            const stageH = uploadStage.clientHeight || Math.round(640 / 1.586);
+
+            const isRotated = Math.abs(imgState.rotation % 180) === 90;
+            const effW = isRotated ? imageToCrop.naturalHeight : imageToCrop.naturalWidth;
+            const effH = isRotated ? imageToCrop.naturalWidth : imageToCrop.naturalHeight;
+
+            const fitScale = Math.max(stageW / effW, stageH / effH);
+            imgState.x = 0;
+            imgState.y = 0;
+            imgState.scale = fitScale;
+
+            zoomSlider.min = (fitScale * 0.3).toFixed(3);
+            zoomSlider.max = (fitScale * 4.0).toFixed(3);
+            zoomSlider.value = fitScale.toFixed(3);
+            updateImageTransform();
+        }
 
         // 1. AKSES KAMERA
         async function startCamera() {
@@ -296,7 +299,7 @@
             }
         }
 
-        // 2. UPLOAD & CROPPER
+        // 2. UPLOAD & PENYESUAIAN POSISI PENUH (TANPA KOTAK CROP KECIL)
         inputUpload.addEventListener('change', function (e) {
             const file = e.target.files[0];
             if (!file) return;
@@ -312,34 +315,79 @@
 
             const reader = new FileReader();
             reader.onload = function (event) {
+                imgState = { x: 0, y: 0, scale: 1, rotation: 0 };
+                imageToCrop.onload = () => {
+                    requestAnimationFrame(fitImageToStage);
+                };
                 imageToCrop.src = event.target.result;
-                if (cropperInstance) cropperInstance.destroy();
-
-                cropperInstance = new Cropper(imageToCrop, {
-                    aspectRatio: 1.586 / 1,
-                    viewMode: 1,
-                    dragMode: 'move',
-                    rotatable: true,
-                    autoCropArea: 1.0,
-                    restore: false,
-                    guides: false,
-                    center: false,
-                    highlight: false,
-                    cropBoxMovable: false,
-                    cropBoxResizable: false,
-                    toggleDragModeOnDblclick: false,
-                    ready() {
-                        const containerData = cropperInstance.getContainerData();
-                        cropperInstance.setCropBoxData({
-                            left: 0,
-                            top: 0,
-                            width: containerData.width,
-                            height: containerData.height
-                        });
-                    }
-                });
             };
             reader.readAsDataURL(file);
+        });
+
+        // Kontrol Geser ke Segala Arah (Kanan, Kiri, Atas, Bawah, Diagonal)
+        uploadStage.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            isDragging = true;
+            dragStart = { x: e.clientX - imgState.x, y: e.clientY - imgState.y };
+            uploadStage.setPointerCapture(e.pointerId);
+        });
+
+        uploadStage.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            imgState.x = e.clientX - dragStart.x;
+            imgState.y = e.clientY - dragStart.y;
+            updateImageTransform();
+        });
+
+        uploadStage.addEventListener('pointerup', (e) => {
+            isDragging = false;
+            if (uploadStage.hasPointerCapture(e.pointerId)) {
+                uploadStage.releasePointerCapture(e.pointerId);
+            }
+        });
+        uploadStage.addEventListener('pointercancel', () => { isDragging = false; });
+
+        // Kontrol Zoom (Slider, Tombol +/-, dan Scroll Mouse)
+        function applyZoom(newScale) {
+            const minS = parseFloat(zoomSlider.min);
+            const maxS = parseFloat(zoomSlider.max);
+            imgState.scale = Math.min(Math.max(newScale, minS), maxS);
+            zoomSlider.value = imgState.scale;
+            updateImageTransform();
+        }
+
+        zoomSlider.addEventListener('input', (e) => {
+            applyZoom(parseFloat(e.target.value));
+        });
+
+        document.getElementById('btn-zoom-in').addEventListener('click', () => {
+            applyZoom(imgState.scale * 1.15);
+        });
+
+        document.getElementById('btn-zoom-out').addEventListener('click', () => {
+            applyZoom(imgState.scale / 1.15);
+        });
+
+        uploadStage.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.08 : 1 / 1.08;
+            applyZoom(imgState.scale * factor);
+        }, { passive: false });
+
+        // Kontrol Rotasi & Reset Posisi
+        document.getElementById('btn-rotate-left').addEventListener('click', () => {
+            imgState.rotation = (imgState.rotation - 90) % 360;
+            fitImageToStage();
+        });
+
+        document.getElementById('btn-rotate-right').addEventListener('click', () => {
+            imgState.rotation = (imgState.rotation + 90) % 360;
+            fitImageToStage();
+        });
+
+        document.getElementById('btn-reset-pos').addEventListener('click', () => {
+            imgState.rotation = 0;
+            fitImageToStage();
         });
 
         // 3. AMBIL FOTO DARI KAMERA
@@ -370,14 +418,30 @@
             sendToPythonBackend();
         });
 
-        // 4. KONFIRMASI HASIL CROP UPLOAD
+        // 4. KONFIRMASI POSISI UPLOAD (Tangkap seluruh area bingkai 1.586:1 apa adanya)
         btnConfirmCrop.addEventListener('click', () => {
-            if (!cropperInstance) return;
-            const croppedCanvas = cropperInstance.getCroppedCanvas({
-                width: 1000,
-                height: Math.round(1000 / 1.586)
-            });
-            rawBase64Image = croppedCanvas.toDataURL('image/jpeg', 0.92);
+            if (!imageToCrop.src) return;
+
+            const outputW = 1000;
+            const outputH = Math.round(1000 / 1.586);
+            const ratio = outputW / uploadStage.clientWidth;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = outputW;
+            canvas.height = outputH;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, outputW, outputH);
+
+            ctx.save();
+            ctx.translate((outputW / 2) + (imgState.x * ratio), (outputH / 2) + (imgState.y * ratio));
+            ctx.rotate((imgState.rotation * Math.PI) / 180);
+            ctx.scale(imgState.scale * ratio, imgState.scale * ratio);
+            ctx.drawImage(imageToCrop, -imageToCrop.naturalWidth / 2, -imageToCrop.naturalHeight / 2);
+            ctx.restore();
+
+            rawBase64Image = canvas.toDataURL('image/jpeg', 0.92);
             sendToPythonBackend();
         });
 
@@ -388,7 +452,6 @@
             resetUI('result');
             loadingOverlay.classList.remove('hidden');
 
-            // Kumpulkan field apa saja yang dicentang user
             const selectedFields = Array.from(censorCheckboxes)
                 .filter(cb => cb.checked)
                 .map(cb => cb.value);
@@ -421,7 +484,6 @@
             }
         }
 
-        // Event listener jika user mengubah opsi sensor setelah foto diambil
         censorCheckboxes.forEach(cb => cb.addEventListener('change', sendToPythonBackend));
         censorModeSelect.addEventListener('change', sendToPythonBackend);
         btnApplyWm.addEventListener('click', sendToPythonBackend);
@@ -460,24 +522,6 @@
         }
 
         window.addEventListener('DOMContentLoaded', startCamera);
-        function lockFullCropBox() {
-            if (!cropperInstance) return;
-            const containerData = cropperInstance.getContainerData();
-            cropperInstance.setCropBoxData({
-                left: 0,
-                top: 0,
-                width: containerData.width,
-                height: containerData.height
-            });
-        }
-        
-        document.getElementById('btn-rotate-left').addEventListener('click', () => {
-            if (cropperInstance) cropperInstance.rotate(-90);
-        });
-
-        document.getElementById('btn-rotate-right').addEventListener('click', () => {
-            if (cropperInstance) cropperInstance.rotate(90);
-        });
     </script>
 </body>
 </html>
