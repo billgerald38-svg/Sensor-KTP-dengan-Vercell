@@ -120,21 +120,32 @@
                 </div>
             </div>
             <!-- CONTAINER 2: UPLOAD & CROPPER -->
+ <!-- CONTAINER 2: UPLOAD & INTERAKTIF PAN/ZOOM/ROTATE -->
             <div id="upload-container" class="hidden w-full max-w-2xl mx-auto">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <p class="text-xs text-slate-600">Geser, zoom, atau putar foto KTP agar pas dengan garis panduan:</p>
+                    <p class="text-xs text-slate-600">Geser foto, atur zoom, atau putar agar KTP pas penuh dengan garis panduan:</p>
                     <div class="flex items-center gap-1.5">
                         <button type="button" id="btn-rotate-left" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold rounded shadow-sm transition">
-                            ↺ Putar Kiri 90°
+                            ↺ Putar -90°
                         </button>
                         <button type="button" id="btn-rotate-right" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold rounded shadow-sm transition">
-                            ↻ Putar Kanan 90°
+                            ↻ Putar +90°
                         </button>
                     </div>
                 </div>
-                <div class="relative w-full aspect-[1.586/1] bg-slate-900 rounded-lg overflow-hidden">
-                    <img id="image-to-crop" src="" alt="Preview Upload" class="max-w-full block">
+
+                <!-- Bingkai Penuh 1.586:1 (Semua area dalam kotak ini yang akan dikirim ke Python) -->
+                <div id="upload-stage" class="relative w-full aspect-[1.586/1] bg-slate-900 rounded-lg overflow-hidden cursor-grab active:cursor-grabbing touch-none select-none shadow-inner">
+                    <img id="image-to-crop" src="" alt="Preview Upload" draggable="false" class="absolute top-1/2 left-1/2 max-w-none origin-center pointer-events-none">
                     <div id="cropper-guide-clone" class="absolute inset-0 pointer-events-none z-10"></div>
+                </div>
+
+                <!-- Kontrol Zoom In / Zoom Out -->
+                <div class="mt-2.5 flex items-center gap-3 bg-slate-100 px-3 py-2 rounded-lg border border-slate-200">
+                    <span class="text-xs font-semibold text-slate-600">🔍 Zoom:</span>
+                    <button type="button" id="btn-zoom-out" class="w-7 h-7 bg-white border border-slate-300 rounded font-bold text-slate-700 hover:bg-slate-50">−</button>
+                    <input type="range" id="zoom-slider" min="0.2" max="3" step="0.02" value="1" class="flex-1 accent-emerald-600 cursor-pointer">
+                    <button type="button" id="btn-zoom-in" class="w-7 h-7 bg-white border border-slate-300 rounded font-bold text-slate-700 hover:bg-slate-50">+</button>
                 </div>
             </div>
 
