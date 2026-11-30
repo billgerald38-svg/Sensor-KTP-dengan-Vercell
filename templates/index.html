@@ -45,56 +45,74 @@
             </div>
 
             <!-- CONTAINER 1: LIVE KAMERA + GARIS PANDUAN -->
-            <div id="camera-container" class="relative w-full max-w-2xl mx-auto bg-black rounded-lg overflow-hidden aspect-[1.586/1] shadow-inner">
+<!-- CONTAINER 1: LIVE KAMERA + GARIS PANDUAN -->
+            <div id="camera-container" class="relative w-full max-w-lg mx-auto bg-black rounded-xl overflow-hidden aspect-[1.586/1] shadow-inner">
                 <video id="video-feed" autoplay playsinline class="w-full h-full object-cover"></video>
                 
-                <!-- OVERLAY GARIS PANDUAN E-KTP INDONESIA (TERKALIBRASI & TIPIS) -->
+                <!-- OVERLAY GARIS PANDUAN E-KTP INDONESIA (TERKALIBRASI) -->
                 <div id="ktp-guide-overlay" class="absolute inset-0 pointer-events-none p-[1.5%] flex flex-col gap-[1.5%] border border-emerald-400/80 select-none leading-none">
                     
-                    <!-- Header Provinsi -->
-                    <div class="w-full h-[11%] border border-dashed border-yellow-300/80 bg-yellow-300/10 rounded-sm flex items-center justify-center">
-                        <span class="text-[8px] sm:text-[10px] font-semibold text-white tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">PROVINSI / KABUPATEN</span>
+                    <!-- Header Provinsi (Dikurangi menjadi 8.5% untuk memberi ruang ke atas bagi NIK) -->
+                    <div class="w-full h-[8.5%] border border-dashed border-yellow-300/80 bg-yellow-300/10 rounded-sm flex items-center justify-center">
+                        <span class="text-[8px] sm:text-[9px] font-semibold text-white tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">PROVINSI / KABUPATEN</span>
                     </div>
 
                     <!-- Area Utama (Kiri & Kanan) -->
-                    <div class="w-full h-[87.5%] flex justify-between gap-[2%]">
+                    <div class="w-full h-[90%] flex justify-between gap-[2%]">
                         
-                        <!-- Kolom Kiri: Data Teks -->
-                        <div class="w-[68%] h-full flex flex-col gap-[1.2%]">
-                            <div class="w-full h-[8%] border border-dashed border-cyan-300 bg-cyan-300/15 rounded-sm flex items-center px-1.5">
+                        <!-- Kolom Kiri: Data Teks (Diperlebar ke 71% karena kolom foto diperkecil) -->
+                        <div class="w-[71%] h-full flex flex-col gap-[1.2%]">
+                            <!-- NIK (Diperbesar ke atas menjadi 10.5%, batas bawah tetap di atas Nama) -->
+                            <div class="w-full h-[10.5%] border border-dashed border-cyan-300 bg-cyan-300/15 rounded-sm flex items-center px-1.5">
                                 <span class="text-[8px] sm:text-[10px] font-semibold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">NIK (16 Digit)</span>
                             </div>
+                            <!-- Nama -->
                             <div class="w-full h-[4.5%] border border-dashed border-white/75 bg-white/10 rounded-sm flex items-center px-1.5">
-                                <span class="text-[8px] sm:text-[10px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Nama Lengkap</span>
+                                <span class="text-[8px] sm:text-[9px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Nama Lengkap</span>
                             </div>
+                            <!-- Tempat / Tgl Lahir -->
                             <div class="w-full h-[4.5%] border border-dashed border-white/75 bg-white/10 rounded-sm flex items-center px-1.5">
-                                <span class="text-[8px] sm:text-[10px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Tempat / Tgl Lahir</span>
+                                <span class="text-[8px] sm:text-[9px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Tempat / Tgl Lahir</span>
                             </div>
-                            <div class="w-full h-[6%] flex items-center px-1.5">
-                                <span class="text-[7px] sm:text-[9px] text-white/60 drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">Jenis Kelamin</span>
+                            <!-- Jenis Kelamin (Spacer) -->
+                            <div class="w-full h-[5.5%] flex items-center px-1.5">
+                                <span class="text-[7px] sm:text-[8px] text-white/60 drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">Jenis Kelamin</span>
                             </div>
+                            <!-- Alamat -->
                             <div class="w-full h-[21%] border border-dashed border-white/75 bg-white/10 rounded-sm flex items-center px-1.5">
-                                <span class="text-[8px] sm:text-[10px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Alamat, RT/RW, Kel/Desa, Kec</span>
+                                <span class="text-[8px] sm:text-[9px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Alamat, RT/RW, Kel/Desa, Kec</span>
                             </div>
+                            <!-- Agama, Status, Pekerjaan, Berlaku -->
                             <div class="w-full flex-1 border border-dashed border-white/40 rounded-sm flex items-center px-1.5">
                                 <span class="text-[8px] sm:text-[9px] text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Agama, Status, Pekerjaan, Berlaku</span>
                             </div>
                         </div>
 
-                        <!-- Kolom Kanan: Pas Foto & TTD -->
-                        <div class="w-[30%] h-full flex flex-col justify-between gap-[2%]">
-                            <div class="w-full h-[62%] border border-dashed border-rose-400 bg-rose-400/15 rounded-sm flex flex-col items-center justify-center text-center p-1">
-                                <span class="text-[9px] sm:text-[11px] font-bold text-rose-200 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">PAS FOTO</span>
-                                <span class="text-[7px] sm:text-[8px] text-white/90 leading-tight mt-0.5 drop-shadow">Wajah di dalam kotak</span>
+                        <!-- Kolom Kanan: Pas Foto (Diperkecil lebar 26% & tinggi 54%) & TTD -->
+                        <div class="w-[26%] h-full flex flex-col justify-between gap-[2%]">
+                            <!-- Pas Foto -->
+                            <div class="w-full h-[54%] mt-[4%] border border-dashed border-rose-400 bg-rose-400/15 rounded-sm flex flex-col items-center justify-center text-center p-1">
+                                <span class="text-[8px] sm:text-[10px] font-bold text-rose-200 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">PAS FOTO</span>
+                                <span class="text-[7px] text-white/90 leading-tight mt-0.5 drop-shadow">Wajah di kotak</span>
                             </div>
-                            <div class="w-full h-[36%] border border-dashed border-white/80 bg-white/10 rounded-sm flex items-center justify-center text-center p-1">
-                                <span class="text-[8px] sm:text-[10px] font-semibold text-white leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Kota, Tgl Terbit<br>&amp; TTD</span>
+                            <!-- Tanggal Terbit & TTD -->
+                            <div class="w-full h-[38%] border border-dashed border-white/80 bg-white/10 rounded-sm flex items-center justify-center text-center p-1">
+                                <span class="text-[8px] sm:text-[9px] font-semibold text-white leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Kota, Tgl Terbit<br>&amp; TTD</span>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
+            <!-- CONTAINER 2: UPLOAD & INTERAKTIF PINCH / CORNER-HANDLE RESIZE -->
+            <div id="upload-container" class="hidden w-full max-w-lg mx-auto">
+                ...
+                <div id="upload-stage" class="relative w-full aspect-[1.586/1] bg-slate-900 rounded-xl overflow-hidden touch-none select-none shadow-inner">
+                ...
+            </div>
+
+            <!-- CONTAINER 3: HASIL DARI SERVER PYTHON -->
+            <div id="result-container" class="hidden relative w-full max-w-lg mx-auto">
          <!-- CONTAINER 2: UPLOAD & INTERAKTIF PINCH / CORNER-HANDLE RESIZE -->
             <div id="upload-container" class="hidden w-full max-w-2xl mx-auto">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
