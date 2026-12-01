@@ -1,674 +1,160 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KTP Shield Indonesia - Python & Tailwind</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-slate-100 text-slate-800 font-sans min-h-screen">
-
-    <!-- Header -->
-    <header class="bg-blue-900 text-white py-4 px-6 shadow-md">
-        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
-            <div>
-                <h1 class="text-xl font-bold tracking-wide">🛡️ KTP Shield Indonesia</h1>
-                <p class="text-xs text-blue-200">Platform Sensor & Watermark e-KTP (Powered by Python)</p>
-            </div>
-            <span class="bg-emerald-600 text-white text-xs px-3 py-1 rounded-full font-medium">
-                🐍 Python Image Processing
-            </span>
-        </div>
-    </header>
-
-    <main class="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
-
-        <!-- 1. Pemilihan Mode Input -->
-        <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-            <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">1. Pilih Sumber Foto KTP</h2>
-            <div class="flex flex-wrap gap-3">
-                <button id="btn-mode-camera" class="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition shadow-sm flex items-center justify-center gap-2">
-                    📷 Gunakan Kamera
-                </button>
-                <label for="input-upload" class="flex-1 py-2.5 px-4 bg-slate-700 hover:bg-slate-800 text-white font-medium rounded-lg transition shadow-sm flex items-center justify-center gap-2 cursor-pointer">
-                    📁 Upload dari Galeri
-                    <input type="file" id="input-upload" accept="image/*" class="hidden">
-                </label>
-            </div>
-        </section>
-
-        <!-- 2. Area Kerja Utama -->
-        <section class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200">
-            <div class="flex justify-between items-center mb-3">
-                <h2 id="workspace-title" class="text-sm font-semibold text-slate-500 uppercase tracking-wider">2. Posisikan KTP Sesuai Garis Panduan</h2>
-                <span class="text-xs text-amber-700 font-medium bg-amber-50 px-2 py-1 rounded border border-amber-200">Posisi Landscape</span>
-            </div>
-
-            <!-- CONTAINER 1: LIVE KAMERA + GARIS PANDUAN -->
-            <div id="camera-container" class="relative w-full max-w-lg mx-auto bg-black rounded-xl overflow-hidden aspect-[1.586/1] shadow-inner">
-                <video id="video-feed" autoplay playsinline class="w-full h-full object-cover"></video>
-                
-                <!-- OVERLAY GARIS PANDUAN E-KTP INDONESIA (TERKALIBRASI) -->
-                <div id="ktp-guide-overlay" class="absolute inset-0 pointer-events-none p-[1.5%] flex flex-col gap-[1.5%] border border-emerald-400/80 select-none leading-none">
-                    
-                    <!-- Header Provinsi -->
-                    <div class="w-full h-[8.5%] border border-dashed border-yellow-300/80 bg-yellow-300/10 rounded-sm flex items-center justify-center">
-                        <span class="text-[8px] sm:text-[9px] font-semibold text-white tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">PROVINSI / KABUPATEN</span>
-                    </div>
-
-                    <!-- Area Utama (Kiri & Kanan) -->
-                    <div class="w-full h-[90%] flex justify-between gap-[2%]">
-                        
-                        <!-- Kolom Kiri: Data Teks -->
-                        <div class="w-[71%] h-full flex flex-col gap-[1.2%]">
-                            <div class="w-full h-[10.5%] border border-dashed border-cyan-300 bg-cyan-300/15 rounded-sm flex items-center px-1.5">
-                                <span class="text-[8px] sm:text-[10px] font-semibold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">NIK (16 Digit)</span>
-                            </div>
-                            <div class="w-full h-[4.5%] border border-dashed border-white/75 bg-white/10 rounded-sm flex items-center px-1.5">
-                                <span class="text-[8px] sm:text-[9px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Nama Lengkap</span>
-                            </div>
-                            <div class="w-full h-[4.5%] border border-dashed border-white/75 bg-white/10 rounded-sm flex items-center px-1.5">
-                                <span class="text-[8px] sm:text-[9px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Tempat / Tgl Lahir</span>
-                            </div>
-                            <div class="w-full h-[5.5%] flex items-center px-1.5">
-                                <span class="text-[7px] sm:text-[8px] text-white/60 drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">Jenis Kelamin</span>
-                            </div>
-                            <div class="w-full h-[21%] border border-dashed border-white/75 bg-white/10 rounded-sm flex items-center px-1.5">
-                                <span class="text-[8px] sm:text-[9px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Alamat, RT/RW, Kel/Desa, Kec</span>
-                            </div>
-                            <div class="w-full flex-1 border border-dashed border-white/40 rounded-sm flex items-center px-1.5">
-                                <span class="text-[8px] sm:text-[9px] text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Agama, Status, Pekerjaan, Berlaku</span>
-                            </div>
-                        </div>
-
-                        <!-- Kolom Kanan: Pas Foto & TTD -->
-                        <div class="w-[26%] h-full flex flex-col justify-between gap-[2%]">
-                            <div class="w-full h-[54%] mt-[4%] border border-dashed border-rose-400 bg-rose-400/15 rounded-sm flex flex-col items-center justify-center text-center p-1">
-                                <span class="text-[8px] sm:text-[10px] font-bold text-rose-200 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">PAS FOTO</span>
-                                <span class="text-[7px] text-white/90 leading-tight mt-0.5 drop-shadow">Wajah di kotak</span>
-                            </div>
-                            <div class="w-full h-[38%] border border-dashed border-white/80 bg-white/10 rounded-sm flex items-center justify-center text-center p-1">
-                                <span class="text-[8px] sm:text-[9px] font-semibold text-white leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Kota, Tgl Terbit<br>&amp; TTD</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- CONTAINER 2: UPLOAD & INTERAKTIF PINCH / CORNER-HANDLE RESIZE -->
-            <div id="upload-container" class="hidden w-full max-w-lg mx-auto">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <p class="text-xs text-slate-600">
-                        <span class="hidden sm:inline">Geser gambar atau tarik titik sudut untuk memperbesar/memperkecil:</span>
-                        <span class="sm:hidden">Geser dengan 1 jari atau cubit (pinch) 2 jari untuk zoom:</span>
-                    </p>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" id="btn-reset-pos" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold rounded shadow-sm transition">
-                            ⟲ Reset
-                        </button>
-                        <button type="button" id="btn-rotate-left" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold rounded shadow-sm transition">
-                            ↺ -90°
-                        </button>
-                        <button type="button" id="btn-rotate-right" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold rounded shadow-sm transition">
-                            ↻ +90°
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Bingkai Penuh 1.586:1 -->
-                <div id="upload-stage" class="relative w-full aspect-[1.586/1] bg-slate-900 rounded-xl overflow-hidden touch-none select-none shadow-inner">
-                    
-                    <!-- Pembungkus Gambar + 4 Titik Sudut Resize (Bounding Box) -->
-                    <div id="image-wrapper" class="absolute top-1/2 left-1/2 origin-center cursor-move border border-sky-400/80">
-                        <img id="image-to-crop" src="" alt="Preview Upload" draggable="false" class="block max-w-none pointer-events-none">
-                        
-                        <!-- Titik Tarik Sudut (MS Word Style) -->
-                        <div data-handle="nw" class="resize-handle hidden sm:block absolute -top-2.5 -left-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow cursor-nwse-resize z-20"></div>
-                        <div data-handle="ne" class="resize-handle hidden sm:block absolute -top-2.5 -right-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow cursor-nesw-resize z-20"></div>
-                        <div data-handle="sw" class="resize-handle hidden sm:block absolute -bottom-2.5 -left-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow cursor-nesw-resize z-20"></div>
-                        <div data-handle="se" class="resize-handle hidden sm:block absolute -bottom-2.5 -right-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow cursor-nwse-resize z-20"></div>
-                    </div>
-
-                    <!-- Overlay Garis Panduan KTP -->
-                    <div id="cropper-guide-clone" class="absolute inset-0 pointer-events-none z-10"></div>
-                </div>
-            </div>
-
-            <!-- CONTAINER 3: HASIL DARI SERVER PYTHON -->
-            <div id="result-container" class="hidden relative w-full max-w-lg mx-auto">
-                <img id="result-image" src="" alt="Hasil Sensor KTP" class="w-full h-auto rounded-xl shadow-md border border-slate-300">
-                <div id="loading-overlay" class="hidden absolute inset-0 bg-slate-900/60 rounded-xl flex flex-col items-center justify-center text-white">
-                    <div class="w-8 h-8 border-4 border-white border-t-transparent rounded-full animate-spin mb-2"></div>
-                    <span class="text-sm font-medium">Memproses di Python...</span>
-                </div>
-            </div>
-
-            <!-- Tombol Aksi Utama -->
-            <div class="mt-4 flex flex-wrap justify-center gap-3">
-                <button id="btn-capture" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow transition">
-                    📸 Ambil Foto KTP
-                </button>
-                <button id="btn-confirm-crop" class="hidden px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow transition">
-                    ✅ Kunci Posisi & Proses di Python
-                </button>
-                <button id="btn-retake" class="hidden px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-medium rounded-lg transition">
-                    🔄 Ulangi Foto / Upload
-                </button>
-            </div>
-        </section>
-
-        <!-- 3. Panel Kontrol Sensor & Watermark -->
-        <section class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200 space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                    <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider">3. Pilih Bagian yang Akan Disensor</h2>
-                    <p class="text-xs text-slate-500">Setiap perubahan akan otomatis dikirim ulang ke Python.</p>
-                </div>
-                <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-lg border border-slate-200">
-                    <span class="text-xs font-semibold text-slate-600 pl-1">Gaya Sensor:</span>
-                    <select id="censor-mode" class="text-xs font-medium bg-white border border-slate-300 rounded px-2 py-1 outline-none">
-                        <option value="black">⬛ Blok Hitam Solid</option>
-                        <option value="blur">🌫️ Efek Blur (Gaussian)</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Preset Skenario Cepat (One-Click Presets) -->
-            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-                <span class="block text-xs font-semibold text-slate-600 mb-2">⚡ Pilih Skenario Cepat (Otomatis Atur Sensor & Watermark):</span>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" data-preset="job" class="preset-btn px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-md shadow-sm transition">
-                        💼 Lamaran Kerja
-                    </button>
-                    <button type="button" data-preset="fintech" class="preset-btn px-3 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-md transition">
-                        🏦 Verifikasi Bank / Fintech
-                    </button>
-                    <button type="button" data-preset="rental" class="preset-btn px-3 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-md transition">
-                        🔑 Sewa Kendaraan / Properti
-                    </button>
-                    <button type="button" data-preset="max" class="preset-btn px-3 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-md transition">
-                        🔒 Sensor Maksimal
-                    </button>
-                </div>
-            </div>
-                
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <label class="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50">
-                    <input type="checkbox" class="censor-checkbox w-4 h-4 text-blue-600 rounded" value="nik" checked>
-                    <span class="text-sm font-medium">NIK (16 Digit)</span>
-                </label>
-                <label class="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50">
-                    <input type="checkbox" class="censor-checkbox w-4 h-4 text-blue-600 rounded" value="nama">
-                    <span class="text-sm font-medium">Nama Lengkap</span>
-                </label>
-                <label class="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50">
-                    <input type="checkbox" class="censor-checkbox w-4 h-4 text-blue-600 rounded" value="ttl" checked>
-                    <span class="text-sm font-medium">Tempat / Tgl Lahir</span>
-                </label>
-                <label class="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50">
-                    <input type="checkbox" class="censor-checkbox w-4 h-4 text-blue-600 rounded" value="alamat" checked>
-                    <span class="text-sm font-medium">Alamat Lengkap</span>
-                </label>
-                <label class="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50">
-                    <input type="checkbox" class="censor-checkbox w-4 h-4 text-blue-600 rounded" value="foto">
-                    <span class="text-sm font-medium">Pas Foto</span>
-                </label>
-                <label class="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50">
-                    <input type="checkbox" class="censor-checkbox w-4 h-4 text-blue-600 rounded" value="ttd" checked>
-                    <span class="text-sm font-medium">Tanda Tangan</span>
-                </label>
-            </div>
-
-            <!-- 4. Input Teks Watermark -->
-            <div class="pt-3 border-t border-slate-100">
-                <label for="watermark-text" class="block text-sm font-semibold text-slate-700 mb-1">
-                    4. Teks Watermark Penggunaan KTP
-                </label>
-                <div class="flex gap-2">
-                    <input type="text" id="watermark-text" 
-                        value=""
-                        class="flex-1 p-2.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                    <button id="btn-apply-wm" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium rounded-lg transition">
-                        Terapkan
-                    </button>
-                </div>
-            </div>
-
-            <!-- Tombol Download -->
-            <div id="download-section" class="hidden pt-2">
-                <a id="btn-download" href="#" download="KTP-Tersensor-Aman.jpg" class="w-full py-3 bg-blue-900 hover:bg-blue-950 text-white font-bold rounded-lg shadow-md transition flex items-center justify-center gap-2">
-                    ⬇️ Download Hasil KTP Tersensor (.JPG)
-                </a>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- Script Penghubung ke Backend Python (/proses-ktp) -->
-    <script>
-        const videoFeed = document.getElementById('video-feed');
-        const cameraContainer = document.getElementById('camera-container');
-        const uploadContainer = document.getElementById('upload-container');
-        const resultContainer = document.getElementById('result-container');
-        const resultImage = document.getElementById('result-image');
-        const loadingOverlay = document.getElementById('loading-overlay');
-
-        const btnModeCamera = document.getElementById('btn-mode-camera');
-        const inputUpload = document.getElementById('input-upload');
-        const imageToCrop = document.getElementById('image-to-crop');
-        const uploadStage = document.getElementById('upload-stage');
-        const imageWrapper = document.getElementById('image-wrapper');
-        const resizeHandles = document.querySelectorAll('.resize-handle');
-
-        const btnCapture = document.getElementById('btn-capture');
-        const btnConfirmCrop = document.getElementById('btn-confirm-crop');
-        const btnRetake = document.getElementById('btn-retake');
-        const btnDownload = document.getElementById('btn-download');
-        const downloadSection = document.getElementById('download-section');
-        const workspaceTitle = document.getElementById('workspace-title');
-
-        const censorCheckboxes = document.querySelectorAll('.censor-checkbox');
-        const censorModeSelect = document.getElementById('censor-mode');
-        const watermarkInput = document.getElementById('watermark-text');
-        const btnApplyWm = document.getElementById('btn-apply-wm');
-
-        let currentStream = null;
-        let rawBase64Image = null;
-
-        let imgState = { x: 0, y: 0, scale: 1, rotation: 0 };
-        let minScale = 0.1;
-        let maxScale = 5.0;
-
-        const activePointers = new Map();
-        let interactionMode = null; // 'pan' | 'pinch' | 'resize'
-        let dragStart = { x: 0, y: 0 };
-        let initialPinchDist = 0;
-        let initialScale = 1;
-        let initialCornerDist = 1;
-
-        function updateImageTransform() {
-            imageWrapper.style.transform = `translate(calc(-50% + ${imgState.x}px), calc(-50% + ${imgState.y}px)) rotate(${imgState.rotation}deg) scale(${imgState.scale})`;
-            
-            const invScale = 1 / imgState.scale;
-            resizeHandles.forEach(handle => {
-                handle.style.transform = `scale(${invScale})`;
-            });
-        }
-
-        function fitImageToStage() {
-            if (!imageToCrop.naturalWidth) return;
-            const stageW = uploadStage.clientWidth || 512;
-            const stageH = uploadStage.clientHeight || Math.round(512 / 1.586);
-
-            const isRotated = Math.abs(imgState.rotation % 180) === 90;
-            const effW = isRotated ? imageToCrop.naturalHeight : imageToCrop.naturalWidth;
-            const effH = isRotated ? imageToCrop.naturalWidth : imageToCrop.naturalHeight;
-
-            const fitScale = Math.max(stageW / effW, stageH / effH);
-            minScale = fitScale * 0.25;
-            maxScale = fitScale * 4.5;
-
-            imgState.x = 0;
-            imgState.y = 0;
-            imgState.scale = fitScale;
-            updateImageTransform();
-        }
-
-        function getDistance(p1, p2) {
-            return Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY);
-        }
-
-        function getStageCenter() {
-            const rect = uploadStage.getBoundingClientRect();
-            return {
-                x: rect.left + rect.width / 2 + imgState.x,
-                y: rect.top + rect.height / 2 + imgState.y
-            };
-        }
-
-        // 1. AKSES KAMERA
-        async function startCamera() {
-            stopCamera();
-            resetUI('camera');
-            try {
-                currentStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 800 } },
-                    audio: false
-                });
-                videoFeed.srcObject = currentStream;
-            } catch (err) {
-                alert('Kamera tidak tersedia atau izin ditolak. Silakan gunakan tombol "Upload dari Galeri".');
-            }
-        }
-
-        function stopCamera() {
-            if (currentStream) {
-                currentStream.getTracks().forEach(track => track.stop());
-                currentStream = null;
-            }
-        }
-
-        // 2. UPLOAD & INISIALISASI BOUNDING BOX
-        inputUpload.addEventListener('change', function (e) {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            // Validasi Tipe & Ukuran File (Maks 10 MB)
-            if (!file.type.startsWith('image/')) {
-                alert('File tidak valid. Harap pilih file gambar (JPG, PNG, atau WEBP).');
-                inputUpload.value = '';
-                return;
-            }
-            if (file.size > 10 * 1024 * 1024) {
-                alert('Ukuran file terlalu besar (maksimal 10 MB). Silakan pilih foto yang lebih ringan.');
-                inputUpload.value = '';
-                return;
-            }
-
-            stopCamera();
-            resetUI('upload');
-
-            const guideClone = document.getElementById('ktp-guide-overlay').cloneNode(true);
-            guideClone.id = '';
-            const cropperGuideContainer = document.getElementById('cropper-guide-clone');
-            cropperGuideContainer.innerHTML = '';
-            cropperGuideContainer.appendChild(guideClone);
-
-            const reader = new FileReader();
-            reader.onload = function (event) {
-                imgState = { x: 0, y: 0, scale: 1, rotation: 0 };
-                imageToCrop.onload = () => {
-                    requestAnimationFrame(fitImageToStage);
-                };
-                imageToCrop.src = event.target.result;
-            };
-            reader.readAsDataURL(file);
-        });
-
-        // Listener khusus titik sudut (PC Corner Resize seperti MS Word)
-        resizeHandles.forEach(handle => {
-            handle.addEventListener('pointerdown', (e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                interactionMode = 'resize';
-                initialScale = imgState.scale;
-                const center = getStageCenter();
-                initialCornerDist = Math.max(10, Math.hypot(e.clientX - center.x, e.clientY - center.y));
-                uploadStage.setPointerCapture(e.pointerId);
-            });
-        });
-
-        // Listener utama stage: 1 jari/mouse untuk Pan, 2 jari untuk Pinch-to-Zoom
-        uploadStage.addEventListener('pointerdown', (e) => {
-            if (interactionMode === 'resize') return;
-            e.preventDefault();
-            activePointers.set(e.pointerId, e);
-            uploadStage.setPointerCapture(e.pointerId);
-
-            if (activePointers.size === 1) {
-                interactionMode = 'pan';
-                dragStart = { x: e.clientX - imgState.x, y: e.clientY - imgState.y };
-            } else if (activePointers.size === 2) {
-                interactionMode = 'pinch';
-                const [p1, p2] = Array.from(activePointers.values());
-                initialPinchDist = Math.max(10, getDistance(p1, p2));
-                initialScale = imgState.scale;
-            }
-        });
-
-        uploadStage.addEventListener('pointermove', (e) => {
-            if (interactionMode === 'resize') {
-                const center = getStageCenter();
-                const currentDist = Math.hypot(e.clientX - center.x, e.clientY - center.y);
-                const newScale = initialScale * (currentDist / initialCornerDist);
-                imgState.scale = Math.min(Math.max(newScale, minScale), maxScale);
-                updateImageTransform();
-                return;
-            }
-
-            if (!activePointers.has(e.pointerId)) return;
-            activePointers.set(e.pointerId, e);
-
-            if (interactionMode === 'pan' && activePointers.size === 1) {
-                imgState.x = e.clientX - dragStart.x;
-                imgState.y = e.clientY - dragStart.y;
-                updateImageTransform();
-            } else if (interactionMode === 'pinch' && activePointers.size === 2) {
-                const [p1, p2] = Array.from(activePointers.values());
-                const currentDist = getDistance(p1, p2);
-                const newScale = initialScale * (currentDist / initialPinchDist);
-                imgState.scale = Math.min(Math.max(newScale, minScale), maxScale);
-                updateImageTransform();
-            }
-        });
-
-        function endPointerInteraction(e) {
-            activePointers.delete(e.pointerId);
-            if (uploadStage.hasPointerCapture(e.pointerId)) {
-                uploadStage.releasePointerCapture(e.pointerId);
-            }
-
-            if (activePointers.size === 1) {
-                const remainingPointer = Array.from(activePointers.values())[0];
-                interactionMode = 'pan';
-                dragStart = {
-                    x: remainingPointer.clientX - imgState.x,
-                    y: remainingPointer.clientY - imgState.y
-                };
-            } else if (activePointers.size === 0) {
-                interactionMode = null;
-            }
-        }
-
-        uploadStage.addEventListener('pointerup', endPointerInteraction);
-        uploadStage.addEventListener('pointercancel', endPointerInteraction);
-
-        // Kontrol Rotasi & Reset
-        document.getElementById('btn-rotate-left').addEventListener('click', () => {
-            imgState.rotation = (imgState.rotation - 90) % 360;
-            fitImageToStage();
-        });
-
-        document.getElementById('btn-rotate-right').addEventListener('click', () => {
-            imgState.rotation = (imgState.rotation + 90) % 360;
-            fitImageToStage();
-        });
-
-        document.getElementById('btn-reset-pos').addEventListener('click', () => {
-            imgState.rotation = 0;
-            fitImageToStage();
-        });
-
-        // 3. AMBIL FOTO DARI KAMERA
-        btnCapture.addEventListener('click', () => {
-            if (!videoFeed.videoWidth) return;
-
-            const tempCanvas = document.createElement('canvas');
-            const targetAspect = 1.586;
-            const vw = videoFeed.videoWidth;
-            const vh = videoFeed.videoHeight;
-            const vAspect = vw / vh;
-
-            let sx = 0, sy = 0, sWidth = vw, sHeight = vh;
-            if (vAspect > targetAspect) {
-                sWidth = vh * targetAspect;
-                sx = (vw - sWidth) / 2;
-            } else {
-                sHeight = vw / targetAspect;
-                sy = (vh - sHeight) / 2;
-            }
-
-            tempCanvas.width = 1000;
-            tempCanvas.height = Math.round(1000 / targetAspect);
-            tempCanvas.getContext('2d').drawImage(videoFeed, sx, sy, sWidth, sHeight, 0, 0, tempCanvas.width, tempCanvas.height);
-
-            rawBase64Image = tempCanvas.toDataURL('image/jpeg', 0.92);
-            stopCamera();
-            sendToPythonBackend();
-        });
-
-        // 4. KONFIRMASI POSISI UPLOAD (Tangkap seluruh area bingkai 1.586:1 apa adanya)
-        btnConfirmCrop.addEventListener('click', () => {
-            if (!imageToCrop.src) return;
-
-            const outputW = 1000;
-            const outputH = Math.round(1000 / 1.586);
-            const ratio = outputW / uploadStage.clientWidth;
-
-            const canvas = document.createElement('canvas');
-            canvas.width = outputW;
-            canvas.height = outputH;
-            const ctx = canvas.getContext('2d');
-
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(0, 0, outputW, outputH);
-
-            ctx.save();
-            ctx.translate((outputW / 2) + (imgState.x * ratio), (outputH / 2) + (imgState.y * ratio));
-            ctx.rotate((imgState.rotation * Math.PI) / 180);
-            ctx.scale(imgState.scale * ratio, imgState.scale * ratio);
-            ctx.drawImage(imageToCrop, -imageToCrop.naturalWidth / 2, -imageToCrop.naturalHeight / 2);
-            ctx.restore();
-
-            rawBase64Image = canvas.toDataURL('image/jpeg', 0.92);
-            sendToPythonBackend();
-        });
-
-        // 5. KIRIM GAMBAR & KONFIGURASI KE PYTHON (/proses-ktp)
-        async function sendToPythonBackend() {
-            if (!rawBase64Image) return;
-
-            resetUI('result');
-            loadingOverlay.classList.remove('hidden');
-
-            const selectedFields = Array.from(censorCheckboxes)
-                .filter(cb => cb.checked)
-                .map(cb => cb.value);
-
-            const payload = {
-                image: rawBase64Image,
-                fields: selectedFields,
-                watermark: watermarkInput.value,
-                mode: censorModeSelect.value
-            };
-            try {
-                const response = await fetch('/proses-ktp', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-
-                const data = await response.json();
-                if (data.status === 'success') {
-                    resultImage.src = data.result_image;
-                    btnDownload.href = data.result_image;
-                } else {
-                    alert(data.message || 'Terjadi kesalahan saat memproses gambar di Python.');
-                }
-            } catch (error) {
-                console.error(error);
-                alert('Gagal terhubung ke server Python. Pastikan server Flask berjalan.');
-            } finally {
-                loadingOverlay.classList.add('hidden');
-            }
-        }
-
-        censorCheckboxes.forEach(cb => cb.addEventListener('change', sendToPythonBackend));
-        censorModeSelect.addEventListener('change', sendToPythonBackend);
-        btnApplyWm.addEventListener('click', sendToPythonBackend);
-
-        btnModeCamera.addEventListener('click', startCamera);
-        btnRetake.addEventListener('click', () => {
-            rawBase64Image = null;
-            inputUpload.value = '';
-            startCamera();
-        });
-
-        function resetUI(mode) {
-            cameraContainer.classList.add('hidden');
-            uploadContainer.classList.add('hidden');
-            resultContainer.classList.add('hidden');
-            btnCapture.classList.add('hidden');
-            btnConfirmCrop.classList.add('hidden');
-            btnRetake.classList.add('hidden');
-            downloadSection.classList.add('hidden');
-
-            if (mode === 'camera') {
-                workspaceTitle.textContent = '2. Posisikan KTP Sesuai Garis Panduan';
-                cameraContainer.classList.remove('hidden');
-                btnCapture.classList.remove('hidden');
-            } else if (mode === 'upload') {
-                workspaceTitle.textContent = '2. Sesuaikan Posisi Foto KTP yang Diunggah';
-                uploadContainer.classList.remove('hidden');
-                btnConfirmCrop.classList.remove('hidden');
-                btnRetake.classList.remove('hidden');
-            } else if (mode === 'result') {
-                workspaceTitle.textContent = 'Hasil Sensor dari Python (Ubah Centang di Bawah untuk Edit)';
-                resultContainer.classList.remove('hidden');
-                btnRetake.classList.remove('hidden');
-                downloadSection.classList.remove('hidden');
-            }
-        }
-
-        // 6. LOGIKA ONE-CLICK PRESETS & TANGGAL OTOMATIS
-        function getFormattedToday() {
-            const now = new Date();
-            const day = String(now.getDate()).padStart(2, '0');
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const year = now.getFullYear();
-            return `${day}-${month}-${year}`;
-        }
-
-        const CENSOR_PRESETS = {
-            job: {
-                fields: ['nik', 'ttl', 'alamat', 'ttd'],
-                watermark: (tgl) => `Verifikasi Lamaran Kerja - Tidak untuk keperluan lain (${tgl})`
-            },
-            fintech: {
-                fields: ['ttd'],
-                watermark: (tgl) => `Verifikasi Akun Keuangan / KYC - Berlaku pada ${tgl}`
-            },
-            rental: {
-                fields: ['nik', 'ttl', 'ttd'],
-                watermark: (tgl) => `Jaminan Sewa / Administrasi Properti - Tanggal ${tgl}`
-            },
-            max: {
-                fields: ['nik', 'nama', 'ttl', 'alamat', 'foto', 'ttd'],
-                watermark: (tgl) => `Salinan Terbatas - Dokumen Pribadi (${tgl})`
-            }
-        };
-
-        const presetButtons = document.querySelectorAll('.preset-btn');
-
-        function applyPreset(presetKey) {
-            const config = CENSOR_PRESETS[presetKey];
-            if (!config) return;
-
-            censorCheckboxes.forEach(cb => {
-                cb.checked = config.fields.includes(cb.value);
-            });
-
-            watermarkInput.value = config.watermark(getFormattedToday());
-
-            presetButtons.forEach(btn => {
-                const isActive = btn.dataset.preset === presetKey;
-                btn.className = isActive
-                    ? 'preset-btn px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-md shadow-sm transition'
-                    : 'preset-btn px-3 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-md transition';
-            });
-
-            if (rawBase64Image) {
-                sendToPythonBackend();
-            }
-        }
-
-        presetButtons.forEach(btn => {
-            btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
-        });
-
-        watermarkInput.value = CENSOR_PRESETS.job.watermark(getFormattedToday());
-
-        window.addEventListener('DOMContentLoaded', startCamera);
-    </script>
-</body>
-</html>
+from flask import Flask, render_template, request, jsonify
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import base64
+import io
+import os
+
+# Locate the templates folder reliably on Vercel
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TEMPLATE_DIR = os.path.join(BASE_DIR, 'templates')
+
+app = Flask(__name__, template_folder=TEMPLATE_DIR)
+
+# Batasi ukuran payload maksimal 12 MB & batas piksel Pillow (anti decompression bomb)
+app.config['MAX_CONTENT_LENGTH'] = 12 * 1024 * 1024
+Image.MAX_IMAGE_PIXELS = 25_000_000  # Maksimal ~25 Megapiksel
+
+ALLOWED_FIELDS = {'nik', 'nama', 'ttl', 'alamat', 'foto', 'ttd'}
+ALLOWED_MODES = {'black', 'blur'}
+
+KTP_COORDINATES = {
+    'nik':    (0.23, 0.140, 0.47, 0.080),
+    'nama':   (0.22, 0.235, 0.47, 0.042),
+    'ttl':    (0.22, 0.282, 0.47, 0.042),
+    'alamat': (0.26, 0.380, 0.43, 0.165),
+    'foto':   (0.73, 0.195, 0.22, 0.410),
+    'ttd':    (0.70, 0.650, 0.27, 0.280)
+}
+
+def get_safe_font(size=22):
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
+
+# Security & No-Cache Headers untuk mencegah penyimpanan gambar KTP di cache browser/proxy
+@app.after_request
+def add_security_headers(response):
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['X-Frame-Options'] = 'DENY'
+    response.headers['Referrer-Policy'] = 'no-referrer'
+    response.headers['Permissions-Policy'] = 'camera=(self), microphone=(), geolocation=()'
+    if request.path == '/proses-ktp':
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        response.headers['Pragma'] = 'no-cache'
+    return response
+
+@app.route('/')
+def home():
+    return render_template('index.html')
+
+@app.errorhandler(413)
+def request_entity_too_large(error):
+    return jsonify({'status': 'error', 'message': 'Ukuran gambar melebihi batas maksimal 12 MB.'}), 413
+
+@app.route('/proses-ktp', methods=['POST'])
+def proses_ktp():
+    try:
+        # 1. Validasi & Sanitasi Input
+        data = request.get_json(silent=True)
+        if not data or 'image' not in data:
+            return jsonify({'status': 'error', 'message': 'Payload gambar tidak ditemukan.'}), 400
+
+        image_data = data.get('image', '')
+        if not isinstance(image_data, str) or ',' not in image_data:
+            return jsonify({'status': 'error', 'message': 'Format gambar tidak valid.'}), 400
+
+        raw_fields = data.get('fields', [])
+        if not isinstance(raw_fields, list):
+            raw_fields = []
+        selected_fields = [f for f in raw_fields if f in ALLOWED_FIELDS]
+
+        censor_mode = data.get('mode', 'black')
+        if censor_mode not in ALLOWED_MODES:
+            censor_mode = 'black'
+
+        watermark_text = str(data.get('watermark', '')).strip()[:120]
+
+        # 2. Decode Base64 & Validasi Integritas File Gambar
+        _, encoded = image_data.split(",", 1)
+        img_bytes = base64.b64decode(encoded)
+
+        # Verifikasi bahwa bytes benar-benar gambar valid sebelum diproses
+        verify_img = Image.open(io.BytesIO(img_bytes))
+        verify_img.verify()
+
+        # Buka ulang dan salin piksel murni ke kanvas baru (membuang seluruh EXIF/GPS/ICC metadata)
+        source_img = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
+        img = Image.new("RGBA", source_img.size)
+        img.paste(source_img)
+        width, height = img.size
+
+        draw = ImageDraw.Draw(img)
+
+        # 3. Apply Censoring
+        for field in selected_fields:
+            rx, ry, rw, rh = KTP_COORDINATES[field]
+            x1 = int(rx * width)
+            y1 = int(ry * height)
+            x2 = int((rx + rw) * width)
+            y2 = int((ry + rh) * height)
+
+            if censor_mode == 'blur':
+                cropped_area = img.crop((x1, y1, x2, y2))
+                blurred_area = cropped_area.filter(ImageFilter.GaussianBlur(radius=15))
+                img.paste(blurred_area, (x1, y1))
+            else:
+                draw.rectangle([x1, y1, x2, y2], fill=(0, 0, 0, 255))
+
+        # 4. Apply Subtle Watermark
+        if watermark_text:
+            txt_layer = Image.new("RGBA", img.size, (255, 255, 255, 0))
+            txt_draw = ImageDraw.Draw(txt_layer)
+
+            words = watermark_text.split(' ')
+            lines = []
+            current_line = ''
+            for word in words:
+                if len(current_line + word) > 42:
+                    lines.append(current_line.strip())
+                    current_line = word + ' '
+                else:
+                    current_line += word + ' '
+            if current_line:
+                lines.append(current_line.strip())
+
+            font_size = max(14, int(width * 0.022))
+            font = get_safe_font(size=font_size)
+
+            y_offsets = [int(height * 0.12), int(height * 0.78)]
+            for start_y in y_offsets:
+                for idx, line in enumerate(lines):
+                    y_pos = start_y + (idx * (font_size + 4))
+                    txt_draw.text(
+                        (int(width * 0.18), y_pos),
+                        line,
+                        font=font,
+                        fill=(255, 255, 255, 85),
+                        stroke_width=1,
+                        stroke_fill=(0, 0, 0, 75)
+                    )
+
+            rotated_txt = txt_layer.rotate(10, resample=Image.BICUBIC, expand=False)
+            img = Image.alpha_composite(img, rotated_txt)
+
+        # 5. Export JPEG Bersih Tanpa EXIF Metadata
+        final_img = img.convert("RGB")
+        buffered = io.BytesIO()
+        final_img.save(buffered, format="JPEG", quality=92, optimize=True)
+        result_base64 = base64.b64encode(buffered.getvalue()).decode('utf-8')
+
+        return jsonify({
+            'status': 'success',
+            'result_image': f"data:image/jpeg;base64,{result_base64}"
+        })
+    except Exception:
+        # Hindari membocorkan stack trace internal Python ke response API
+        return jsonify({'status': 'error', 'message': 'Gagal memproses gambar. Pastikan format gambar valid.'}), 400
+
+if __name__ == '__main__':
+    app.run(debug=False, port=5000)
