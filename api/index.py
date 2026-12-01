@@ -10,19 +10,19 @@ TEMPLATE_DIR = os.path.join(BASE_DIR, 'templates')
 
 app = Flask(__name__, template_folder=TEMPLATE_DIR)
 
-# Batasi ukuran payload maksimal 12 MB (mencegah memory exhaustion pada Vercel serverless)
+# Batasi ukuran payload maksimal 12 MB & batas piksel Pillow (anti decompression bomb)
 app.config['MAX_CONTENT_LENGTH'] = 12 * 1024 * 1024
+Image.MAX_IMAGE_PIXELS = 25_000_000  # Maksimal ~25 Megapiksel
 
 ALLOWED_FIELDS = {'nik', 'nama', 'ttl', 'alamat', 'foto', 'ttd'}
 ALLOWED_MODES = {'black', 'blur'}
 
-# Standard Indonesian e-KTP coordinates in percentages (x, y, width, height)
 KTP_COORDINATES = {
-    'nik':    (0.23, 0.140, 0.47, 0.080),  # Diperbesar ke atas (0.140 -> 0.220), tidak menyentuh Nama (0.235)
+    'nik':    (0.23, 0.140, 0.47, 0.080),
     'nama':   (0.22, 0.235, 0.47, 0.042),
     'ttl':    (0.22, 0.282, 0.47, 0.042),
     'alamat': (0.26, 0.380, 0.43, 0.165),
-    'foto':   (0.73, 0.195, 0.22, 0.410),  # Diperkecil tinggi dan lebarnya agar proporsional
+    'foto':   (0.73, 0.195, 0.22, 0.410),
     'ttd':    (0.70, 0.650, 0.27, 0.280)
 }
 
@@ -31,6 +31,18 @@ def get_safe_font(size=22):
         return ImageFont.load_default(size=size)
     except TypeError:
         return ImageFont.load_default()
+
+# Security & No-Cache Headers untuk mencegah penyimpanan gambar KTP di cache browser/proxy
+@app.after_request
+def add_security_headers(response):
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['X-Frame-Options'] = 'DENY'
+    response.headers['Referrer-Policy'] = 'no-referrer'
+    response.headers['Permissions-Policy'] = 'camera=(self), microphone=(), geolocation=()'
+    if request.path == '/proses-ktp':
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        response.headers['Pragma'] = 'no-cache'
+    return response
 
 @app.route('/')
 def home():
@@ -43,7 +55,7 @@ def request_entity_too_large(error):
 @app.route('/proses-ktp', methods=['POST'])
 def proses_ktp():
     try:
-        # 1. Validasi & Sanitasi Input SEBELUM memproses gambar
+        # 1. Validasi & Sanitasi Input
         data = request.get_json(silent=True)
         if not data or 'image' not in data:
             return jsonify({'status': 'error', 'message': 'Payload gambar tidak ditemukan.'}), 400
@@ -63,10 +75,18 @@ def proses_ktp():
 
         watermark_text = str(data.get('watermark', '')).strip()[:120]
 
-        # 2. Decode Base64 image
+        # 2. Decode Base64 & Validasi Integritas File Gambar
         _, encoded = image_data.split(",", 1)
         img_bytes = base64.b64decode(encoded)
-        img = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
+
+        # Verifikasi bahwa bytes benar-benar gambar valid sebelum diproses
+        verify_img = Image.open(io.BytesIO(img_bytes))
+        verify_img.verify()
+
+        # Buka ulang dan salin piksel murni ke kanvas baru (membuang seluruh EXIF/GPS/ICC metadata)
+        source_img = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
+        img = Image.new("RGBA", source_img.size)
+        img.paste(source_img)
         width, height = img.size
 
         draw = ImageDraw.Draw(img)
@@ -86,7 +106,7 @@ def proses_ktp():
             else:
                 draw.rectangle([x1, y1, x2, y2], fill=(0, 0, 0, 255))
 
-        # 4. Apply Subtle Watermark (Tidak menutupi data penting KTP)
+        # 4. Apply Subtle Watermark
         if watermark_text:
             txt_layer = Image.new("RGBA", img.size, (255, 255, 255, 0))
             txt_draw = ImageDraw.Draw(txt_layer)
@@ -122,18 +142,19 @@ def proses_ktp():
             rotated_txt = txt_layer.rotate(10, resample=Image.BICUBIC, expand=False)
             img = Image.alpha_composite(img, rotated_txt)
 
-        # 5. Return processed JPEG (Bersih dari metadata EXIF asli)
+        # 5. Export JPEG Bersih Tanpa EXIF Metadata
         final_img = img.convert("RGB")
         buffered = io.BytesIO()
-        final_img.save(buffered, format="JPEG", quality=92)
+        final_img.save(buffered, format="JPEG", quality=92, optimize=True)
         result_base64 = base64.b64encode(buffered.getvalue()).decode('utf-8')
 
         return jsonify({
             'status': 'success',
             'result_image': f"data:image/jpeg;base64,{result_base64}"
         })
-    except Exception as e:
-        return jsonify({'status': 'error', 'message': str(e)}), 500
+    except Exception:
+        # Hindari membocorkan stack trace internal Python ke response API
+        return jsonify({'status': 'error', 'message': 'Gagal memproses gambar. Pastikan format gambar valid.'}), 400
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    app.run(debug=False, port=5000)
