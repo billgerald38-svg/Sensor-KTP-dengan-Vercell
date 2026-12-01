@@ -1,286 +1,429 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KTP Shield Indonesia - Python & Tailwind</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>JagaKTP — Sensor & Watermark e-KTP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#070A10',
+                        obsidianDeep: '#0B1528',
+                        obsidianCard: '#0D131F',
+                        obsidianElevated: '#131C2E',
+                        trust: '#2563EB',
+                        trustHover: '#1D4ED8',
+                    }
+                }
+            }
+        }
+    </script>
+    <script>
+        (function () {
+            const savedTheme = localStorage.getItem('jagaktp-theme');
+            if (savedTheme === 'light') {
+                document.documentElement.classList.remove('dark');
+            } else {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* Tekstur grid arsitektural tipis (24px kelipatan 4pt) + gradasi biru malam pekat di bagian bawah */
+        .bg-security-grid-dark {
+            background-color: #070A10;
+            background-image:
+                linear-gradient(to right, rgba(37, 99, 235, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(37, 99, 235, 0.06) 1px, transparent 1px),
+                linear-gradient(180deg, #070A10 0%, #080E1A 55%, #0D1B33 100%);
+            background-size: 24px 24px, 24px 24px, 100% 100%;
+        }
+        .bg-security-grid-light {
+            background-color: #F8FAFC;
+            background-image:
+                linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+                linear-gradient(180deg, #F8FAFC 0%, #F1F5F9 60%, #E2E8F0 100%);
+            background-size: 24px 24px, 24px 24px, 100% 100%;
+        }
+        .theme-transition {
+            transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+        }
+        .smooth-hover {
+            transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+        }
+        input[type="checkbox"] {
+            accent-color: #2563EB;
+        }
+    </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans min-h-screen">
+<body id="page-body" class="min-h-screen overflow-x-clip bg-security-grid-dark text-slate-900 dark:text-slate-100 theme-transition">
 
-    <!-- Header -->
-    <header class="bg-blue-900 text-white py-4 px-6 shadow-md">
-        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
-            <div>
-                <h1 class="text-xl font-bold tracking-wide">🛡️ KTP Shield Indonesia</h1>
-                <p class="text-xs text-blue-200">Platform Sensor & Watermark e-KTP (Powered by Python)</p>
+    <!-- Header Minimalis Rata Kiri + Logo Geometris JagaKTP -->
+    <header class="border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-obsidianCard/90 backdrop-blur-sm theme-transition">
+        <div class="max-w-6xl mx-auto px-4 sm:px-8 py-4 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+                <a href="/" class="inline-flex items-center gap-3 group">
+                    <!-- Logo Minimalis Geometris: Kartu Identitas dengan Garis Redaksi Biru Cobalt -->
+                    <svg width="32" height="24" viewBox="0 0 32 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="shrink-0">
+                        <rect x="1" y="1" width="30" height="22" rx="4" class="stroke-slate-900 dark:stroke-white" stroke-width="2"/>
+                        <rect x="5" y="6" width="13" height="3.5" rx="1" fill="#2563EB"/>
+                        <rect x="5" y="12.5" width="9" height="2" rx="1" class="fill-slate-400 dark:fill-slate-500"/>
+                        <rect x="5" y="16.5" width="11" height="2" rx="1" class="fill-slate-400 dark:fill-slate-500"/>
+                        <rect x="21" y="6" width="6" height="8" rx="1.5" class="fill-slate-900 dark:fill-slate-200"/>
+                    </svg>
+                    <span class="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
+                        Jaga<span class="text-trust">KTP</span>
+                    </span>
+                </a>
+                <p class="text-xs sm:text-sm font-normal text-slate-600 dark:text-slate-400 max-w-lg">
+                    Tutup bagian sensitif e-KTP dan tambahkan watermark sebelum dibagikan.
+                </p>
             </div>
-            <span class="bg-emerald-600 text-white text-xs px-3 py-1 rounded-full font-medium">
-                🐍 Python Image Processing
-            </span>
+
+            <!-- Pengalih Tema (Pill Corner) -->
+            <div class="self-start sm:self-center shrink-0">
+                <button type="button" id="btn-theme-toggle" aria-label="Ganti tema tampilan"
+                    class="h-9 px-4 rounded-full text-xs font-medium border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-obsidianElevated text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white flex items-center gap-2 smooth-hover cursor-pointer">
+                    <span id="theme-indicator" class="w-2 h-2 rounded-full bg-slate-900 dark:bg-slate-200 theme-transition"></span>
+                    <span id="theme-label">Mode Terang</span>
+                </button>
+            </div>
         </div>
     </header>
 
-    <main class="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
+    <!-- Workspace Asimetris: 7 Kolom Kanvas (Kiri) + 5 Kolom Kontrol (Kanan) -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-8 py-4 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
 
-        <!-- 1. Pemilihan Mode Input -->
-        <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-            <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">1. Pilih Sumber Foto KTP</h2>
-            <div class="flex flex-wrap gap-3">
-                <button id="btn-mode-camera" class="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition shadow-sm flex items-center justify-center gap-2">
-                    📷 Gunakan Kamera
-                </button>
-                <label for="input-upload" class="flex-1 py-2.5 px-4 bg-slate-700 hover:bg-slate-800 text-white font-medium rounded-lg transition shadow-sm flex items-center justify-center gap-2 cursor-pointer">
-                    📁 Upload dari Galeri
+            <!-- KOLOM KIRI (7 KOLOM): KANVAS HITAM OBSIDIAN & ACTIVE CALIBRATION FRAME -->
+            <section class="lg:col-span-7 sticky top-0 z-30 bg-[#F8FAFC] dark:bg-obsidian pt-2 pb-3 lg:static lg:p-0 lg:bg-transparent lg:dark:bg-transparent theme-transition">
+                <div class="bg-[#0B0F17] dark:bg-obsidianCard rounded-xl p-3 sm:p-5 border border-slate-800 theme-transition">
+                    
+                    <!-- Bar Status & Alat Bantu Kanvas -->
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span id="status-dot" class="w-2 h-2 rounded-full bg-trust shrink-0"></span>
+                            <span id="workspace-status" class="text-xs sm:text-sm font-medium text-slate-200 truncate">
+                                Siap menerima foto e-KTP
+                            </span>
+                        </div>
+
+                        <!-- Kontrol Sekunder Kanvas -->
+                        <div id="canvas-tools" class="hidden flex items-center gap-1.5 shrink-0">
+                            <button type="button" id="btn-reset-pos" class="h-8 px-3 rounded-full text-xs font-medium text-slate-300 border border-slate-700 hover:border-slate-500 hover:text-white smooth-hover">
+                                Reset
+                            </button>
+                            <button type="button" id="btn-rotate-left" class="h-8 px-3 rounded-full text-xs font-medium text-slate-300 border border-slate-700 hover:border-slate-500 hover:text-white smooth-hover">
+                                Putar -90°
+                            </button>
+                            <button type="button" id="btn-rotate-right" class="h-8 px-3 rounded-full text-xs font-medium text-slate-300 border border-slate-700 hover:border-slate-500 hover:text-white smooth-hover">
+                                Putar +90°
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- BINGKAI UTAMA E-KTP -->
+                    <div class="relative w-full max-w-xl mx-auto">
+
+                        <!-- FASE 0: EMPTY STATE -->
+                        <div id="empty-container" class="relative w-full aspect-[1.586/1] bg-[#06080D] rounded-xl border border-dashed border-trust/75 flex flex-col items-center justify-center p-4 sm:p-8 text-center">
+                            <div class="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 border-trust"></div>
+                            <div class="absolute top-3 right-3 w-4 h-4 border-t-2 border-r-2 border-trust"></div>
+                            <div class="absolute bottom-3 left-3 w-4 h-4 border-b-2 border-l-2 border-trust"></div>
+                            <div class="absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 border-trust"></div>
+
+                            <p class="font-display text-sm sm:text-base font-semibold text-white mb-1.5">
+                                Area Kalibrasi e-KTP
+                            </p>
+                            <p class="text-xs font-normal text-slate-400 max-w-xs mb-3 leading-relaxed">
+                                Unggah foto e-KTP dari perangkat Anda atau ambil langsung menggunakan kamera.
+                            </p>
+                            <span class="text-[11px] font-medium text-slate-500">
+                                Format JPG, PNG, atau WEBP · Maksimal 10 MB
+                            </span>
+                        </div>
+
+                        <!-- FASE 1A: LIVE KAMERA + GARIS PANDUAN -->
+                        <div id="camera-container" class="hidden relative w-full aspect-[1.586/1] bg-black rounded-xl overflow-hidden">
+                            <video id="video-feed" autoplay playsinline class="w-full h-full object-cover"></video>
+                            
+                            <!-- OVERLAY GARIS PANDUAN E-KTP (ONE BRIGHT MOMENT: BIRU COBALT) -->
+                            <div id="ktp-guide-overlay" class="absolute inset-0 pointer-events-none p-[1.5%] flex flex-col gap-[1.5%] border-2 border-trust select-none leading-none">
+                                <div class="w-full h-[8.5%] border border-dashed border-sky-300/70 bg-trust/10 rounded-sm flex items-center justify-center overflow-hidden">
+                                    <span class="text-[6px] min-[380px]:text-[7px] sm:text-[9px] font-medium text-white tracking-wide whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                                        Provinsi / Kabupaten
+                                    </span>
+                                </div>
+
+                                <div class="w-full h-[90%] flex justify-between gap-[2%]">
+                                    <div class="w-[71%] h-full flex flex-col gap-[1.2%]">
+                                        <div class="w-full h-[10.5%] border border-dashed border-trust bg-trust/25 rounded-sm flex items-center px-1.5 overflow-hidden">
+                                            <span class="text-[6px] min-[380px]:text-[7px] sm:text-[9px] font-semibold text-white whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                                                NIK (16 Digit)
+                                            </span>
+                                        </div>
+                                        <div class="w-full h-[4.5%] border border-dashed border-white/60 bg-white/5 rounded-sm flex items-center px-1.5 overflow-hidden">
+                                            <span class="text-[6px] min-[380px]:text-[7px] sm:text-[8px] text-white/95 whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                                                Nama Lengkap
+                                            </span>
+                                        </div>
+                                        <div class="w-full h-[4.5%] border border-dashed border-white/60 bg-white/5 rounded-sm flex items-center px-1.5 overflow-hidden">
+                                            <span class="text-[6px] min-[380px]:text-[7px] sm:text-[8px] text-white/95 whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                                                Tempat / Tgl Lahir
+                                            </span>
+                                        </div>
+                                        <div class="w-full h-[5.5%] flex items-center px-1.5 overflow-hidden">
+                                            <span class="text-[6px] min-[380px]:text-[7px] sm:text-[8px] text-white/60 whitespace-nowrap drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
+                                                Jenis Kelamin
+                                            </span>
+                                        </div>
+                                        <div class="w-full h-[21%] border border-dashed border-white/60 bg-white/5 rounded-sm flex items-center px-1.5 overflow-hidden">
+                                            <span class="text-[6px] min-[380px]:text-[7px] sm:text-[8px] text-white/95 whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                                                Alamat, RT/RW, Kel/Desa, Kec
+                                            </span>
+                                        </div>
+                                        <div class="w-full flex-1 border border-dashed border-white/35 rounded-sm flex items-center px-1.5 overflow-hidden">
+                                            <span class="text-[6px] min-[380px]:text-[7px] sm:text-[8px] text-white/75 whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                                                Agama, Status, Pekerjaan, Berlaku
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="w-[26%] h-full flex flex-col justify-between gap-[2%]">
+                                        <div class="w-full h-[54%] mt-[4%] border border-dashed border-trust bg-trust/20 rounded-sm flex flex-col items-center justify-center text-center p-1 overflow-hidden">
+                                            <span class="text-[6px] min-[380px]:text-[7px] sm:text-[9px] font-semibold text-white whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                                                Pas Foto
+                                            </span>
+                                            <span class="hidden sm:inline text-[7px] text-slate-200 leading-tight mt-0.5 drop-shadow">
+                                                Wajah di kotak
+                                            </span>
+                                        </div>
+                                        <div class="w-full h-[38%] border border-dashed border-white/60 bg-white/5 rounded-sm flex items-center justify-center text-center p-1 overflow-hidden">
+                                            <span class="text-[6px] min-[380px]:text-[7px] sm:text-[8px] text-white leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                                                Kota, Tgl Terbit<br>&amp; TTD
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- FASE 1B: UPLOAD & KANVAS MANIPULASI -->
+                        <div id="upload-container" class="hidden w-full">
+                            <div id="upload-stage" class="relative w-full aspect-[1.586/1] bg-[#06080D] rounded-xl overflow-hidden touch-none select-none">
+                                <div id="image-wrapper" class="absolute top-1/2 left-1/2 origin-center cursor-move border border-trust/80">
+                                    <img id="image-to-crop" src="" alt="Pratinjau e-KTP" draggable="false" class="block max-w-none pointer-events-none">
+                                    
+                                    <div data-handle="nw" class="resize-handle hidden lg:block absolute -top-2.5 -left-2.5 w-5 h-5 bg-white border-2 border-trust rounded-full shadow cursor-nwse-resize z-20"></div>
+                                    <div data-handle="ne" class="resize-handle hidden lg:block absolute -top-2.5 -right-2.5 w-5 h-5 bg-white border-2 border-trust rounded-full shadow cursor-nesw-resize z-20"></div>
+                                    <div data-handle="sw" class="resize-handle hidden lg:block absolute -bottom-2.5 -left-2.5 w-5 h-5 bg-white border-2 border-trust rounded-full shadow cursor-nesw-resize z-20"></div>
+                                    <div data-handle="se" class="resize-handle hidden lg:block absolute -bottom-2.5 -right-2.5 w-5 h-5 bg-white border-2 border-trust rounded-full shadow cursor-nwse-resize z-20"></div>
+                                </div>
+
+                                <div id="cropper-guide-clone" class="absolute inset-0 pointer-events-none z-10"></div>
+                            </div>
+                            <p class="mt-2 text-[11px] font-normal text-slate-400">
+                                <span class="hidden lg:inline">Geser gambar atau tarik titik sudut biru untuk menyesuaikan posisi e-KTP ke dalam bingkai.</span>
+                                <span class="lg:hidden">Geser dengan 1 jari atau cubit 2 jari untuk menyesuaikan posisi e-KTP ke dalam bingkai.</span>
+                            </p>
+                        </div>
+
+                        <!-- FASE 2: HASIL DARI SERVER PYTHON -->
+                        <div id="result-container" class="hidden relative w-full aspect-[1.586/1] bg-[#06080D] rounded-xl overflow-hidden border border-slate-800">
+                            <img id="result-image" src="" alt="Hasil Sensor e-KTP" class="w-full h-full object-contain">
+                            <div id="loading-overlay" class="hidden absolute inset-0 bg-obsidian/85 flex flex-col items-center justify-center text-white">
+                                <div class="w-6 h-6 border-2 border-trust border-t-transparent rounded-full animate-spin mb-2"></div>
+                                <span class="text-xs font-medium text-slate-200">Memproses gambar...</span>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- AREA SATU TOMBOL UTAMA (ONE MAIN BUTTON CONTEXTUAL) + AKSI SEKUNDER -->
+                <div class="mt-4 flex flex-wrap items-center gap-3">
                     <input type="file" id="input-upload" accept="image/*" class="hidden">
-                </label>
-            </div>
-        </section>
 
-        <!-- 2. Area Kerja Utama -->
-        <section class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200">
-            <div class="flex justify-between items-center mb-3">
-                <h2 id="workspace-title" class="text-sm font-semibold text-slate-500 uppercase tracking-wider">2. Posisikan KTP Sesuai Garis Panduan</h2>
-                <span class="text-xs text-amber-700 font-medium bg-amber-50 px-2 py-1 rounded border border-amber-200">Posisi Landscape</span>
-            </div>
+                    <button type="button" id="btn-primary-action" class="h-11 px-6 rounded-full bg-trust hover:bg-trustHover text-white text-sm font-semibold smooth-hover cursor-pointer">
+                        Unggah Foto KTP
+                    </button>
 
-            <!-- CONTAINER 1: LIVE KAMERA + GARIS PANDUAN -->
-            <div id="camera-container" class="relative w-full max-w-lg mx-auto bg-black rounded-xl overflow-hidden aspect-[1.586/1] shadow-inner">
-                <video id="video-feed" autoplay playsinline class="w-full h-full object-cover"></video>
-                
-                <!-- OVERLAY GARIS PANDUAN E-KTP INDONESIA (TERKALIBRASI) -->
-                <div id="ktp-guide-overlay" class="absolute inset-0 pointer-events-none p-[1.5%] flex flex-col gap-[1.5%] border border-emerald-400/80 select-none leading-none">
-                    
-                    <!-- Header Provinsi -->
-                    <div class="w-full h-[8.5%] border border-dashed border-yellow-300/80 bg-yellow-300/10 rounded-sm flex items-center justify-center">
-                        <span class="text-[8px] sm:text-[9px] font-semibold text-white tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">PROVINSI / KABUPATEN</span>
+                    <button type="button" id="btn-secondary-camera" class="h-10 px-4 rounded-full text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-white dark:bg-obsidianCard smooth-hover">
+                        Gunakan kamera
+                    </button>
+
+                    <button type="button" id="btn-secondary-upload" class="hidden h-10 px-4 rounded-full text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-white dark:bg-obsidianCard smooth-hover">
+                        Ganti foto
+                    </button>
+                </div>
+            </section>
+
+            <!-- KOLOM KANAN (5 KOLOM): PANEL KONTROL PRESISI -->
+            <section class="lg:col-span-5 space-y-6">
+
+                <!-- Bagian 1: Skenario Cepat -->
+                <div class="bg-white/95 dark:bg-obsidianCard/95 p-5 sm:p-6 rounded-xl border border-slate-200 dark:border-slate-800 theme-transition">
+                    <div class="mb-3">
+                        <h2 class="font-display text-sm sm:text-base font-semibold text-slate-950 dark:text-white">Skenario penggunaan</h2>
+                        <p class="text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Atur kombinasi sensor dan tanggal watermark secara otomatis.</p>
                     </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" data-preset="job" class="preset-btn h-9 px-4 rounded-full text-xs font-medium bg-slate-900 dark:bg-white text-white dark:text-slate-950 smooth-hover">
+                            Lamaran kerja
+                        </button>
+                        <button type="button" data-preset="fintech" class="preset-btn h-9 px-4 rounded-full text-xs font-medium bg-white dark:bg-obsidianElevated text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 smooth-hover">
+                            Verifikasi bank
+                        </button>
+                        <button type="button" data-preset="rental" class="preset-btn h-9 px-4 rounded-full text-xs font-medium bg-white dark:bg-obsidianElevated text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 smooth-hover">
+                            Sewa properti
+                        </button>
+                        <button type="button" data-preset="max" class="preset-btn h-9 px-4 rounded-full text-xs font-medium bg-white dark:bg-obsidianElevated text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 smooth-hover">
+                            Sensor penuh
+                        </button>
+                    </div>
+                </div>
 
-                    <!-- Area Utama (Kiri & Kanan) -->
-                    <div class="w-full h-[90%] flex justify-between gap-[2%]">
-                        
-                        <!-- Kolom Kiri: Data Teks -->
-                        <div class="w-[71%] h-full flex flex-col gap-[1.2%]">
-                            <div class="w-full h-[10.5%] border border-dashed border-cyan-300 bg-cyan-300/15 rounded-sm flex items-center px-1.5">
-                                <span class="text-[8px] sm:text-[10px] font-semibold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">NIK (16 Digit)</span>
-                            </div>
-                            <div class="w-full h-[4.5%] border border-dashed border-white/75 bg-white/10 rounded-sm flex items-center px-1.5">
-                                <span class="text-[8px] sm:text-[9px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Nama Lengkap</span>
-                            </div>
-                            <div class="w-full h-[4.5%] border border-dashed border-white/75 bg-white/10 rounded-sm flex items-center px-1.5">
-                                <span class="text-[8px] sm:text-[9px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Tempat / Tgl Lahir</span>
-                            </div>
-                            <div class="w-full h-[5.5%] flex items-center px-1.5">
-                                <span class="text-[7px] sm:text-[8px] text-white/60 drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">Jenis Kelamin</span>
-                            </div>
-                            <div class="w-full h-[21%] border border-dashed border-white/75 bg-white/10 rounded-sm flex items-center px-1.5">
-                                <span class="text-[8px] sm:text-[9px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Alamat, RT/RW, Kel/Desa, Kec</span>
-                            </div>
-                            <div class="w-full flex-1 border border-dashed border-white/40 rounded-sm flex items-center px-1.5">
-                                <span class="text-[8px] sm:text-[9px] text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Agama, Status, Pekerjaan, Berlaku</span>
-                            </div>
+                <!-- Bagian 2: Pilihan Data yang Disensor -->
+                <div class="bg-white/95 dark:bg-obsidianCard/95 p-5 sm:p-6 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4 theme-transition">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 class="font-display text-sm sm:text-base font-semibold text-slate-950 dark:text-white">Bagian yang disensor</h2>
+                            <p class="text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Pilih data yang ingin ditutup.</p>
                         </div>
-
-                        <!-- Kolom Kanan: Pas Foto & TTD -->
-                        <div class="w-[26%] h-full flex flex-col justify-between gap-[2%]">
-                            <div class="w-full h-[54%] mt-[4%] border border-dashed border-rose-400 bg-rose-400/15 rounded-sm flex flex-col items-center justify-center text-center p-1">
-                                <span class="text-[8px] sm:text-[10px] font-bold text-rose-200 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">PAS FOTO</span>
-                                <span class="text-[7px] text-white/90 leading-tight mt-0.5 drop-shadow">Wajah di kotak</span>
-                            </div>
-                            <div class="w-full h-[38%] border border-dashed border-white/80 bg-white/10 rounded-sm flex items-center justify-center text-center p-1">
-                                <span class="text-[8px] sm:text-[9px] font-semibold text-white leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Kota, Tgl Terbit<br>&amp; TTD</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- CONTAINER 2: UPLOAD & INTERAKTIF PINCH / CORNER-HANDLE RESIZE -->
-            <div id="upload-container" class="hidden w-full max-w-lg mx-auto">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <p class="text-xs text-slate-600">
-                        <span class="hidden sm:inline">Geser gambar atau tarik titik sudut untuk memperbesar/memperkecil:</span>
-                        <span class="sm:hidden">Geser dengan 1 jari atau cubit (pinch) 2 jari untuk zoom:</span>
-                    </p>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" id="btn-reset-pos" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold rounded shadow-sm transition">
-                            ⟲ Reset
-                        </button>
-                        <button type="button" id="btn-rotate-left" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold rounded shadow-sm transition">
-                            ↺ -90°
-                        </button>
-                        <button type="button" id="btn-rotate-right" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold rounded shadow-sm transition">
-                            ↻ +90°
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Bingkai Penuh 1.586:1 -->
-                <div id="upload-stage" class="relative w-full aspect-[1.586/1] bg-slate-900 rounded-xl overflow-hidden touch-none select-none shadow-inner">
-                    
-                    <!-- Pembungkus Gambar + 4 Titik Sudut Resize (Bounding Box) -->
-                    <div id="image-wrapper" class="absolute top-1/2 left-1/2 origin-center cursor-move border border-sky-400/80">
-                        <img id="image-to-crop" src="" alt="Preview Upload" draggable="false" class="block max-w-none pointer-events-none">
-                        
-                        <!-- Titik Tarik Sudut (MS Word Style) -->
-                        <div data-handle="nw" class="resize-handle hidden sm:block absolute -top-2.5 -left-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow cursor-nwse-resize z-20"></div>
-                        <div data-handle="ne" class="resize-handle hidden sm:block absolute -top-2.5 -right-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow cursor-nesw-resize z-20"></div>
-                        <div data-handle="sw" class="resize-handle hidden sm:block absolute -bottom-2.5 -left-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow cursor-nesw-resize z-20"></div>
-                        <div data-handle="se" class="resize-handle hidden sm:block absolute -bottom-2.5 -right-2.5 w-5 h-5 bg-white border-2 border-blue-600 rounded-full shadow cursor-nwse-resize z-20"></div>
+                        <select id="censor-mode" aria-label="Gaya sensor" class="h-9 px-3 rounded-full text-xs font-medium bg-slate-50 dark:bg-obsidianElevated text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 outline-none focus:border-trust theme-transition">
+                            <option value="black">Blok hitam</option>
+                            <option value="blur">Blur halus</option>
+                        </select>
                     </div>
 
-                    <!-- Overlay Garis Panduan KTP -->
-                    <div id="cropper-guide-clone" class="absolute inset-0 pointer-events-none z-10"></div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label class="flex items-center gap-2.5 min-h-[42px] px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent dark:bg-obsidianElevated/40 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer smooth-hover">
+                            <input type="checkbox" class="censor-checkbox w-4 h-4 rounded" value="nik" checked>
+                            <span class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">NIK (16 digit)</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 min-h-[42px] px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent dark:bg-obsidianElevated/40 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer smooth-hover">
+                            <input type="checkbox" class="censor-checkbox w-4 h-4 rounded" value="nama">
+                            <span class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">Nama lengkap</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 min-h-[42px] px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent dark:bg-obsidianElevated/40 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer smooth-hover">
+                            <input type="checkbox" class="censor-checkbox w-4 h-4 rounded" value="ttl" checked>
+                            <span class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">Tempat / tgl lahir</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 min-h-[42px] px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent dark:bg-obsidianElevated/40 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer smooth-hover">
+                            <input type="checkbox" class="censor-checkbox w-4 h-4 rounded" value="alamat" checked>
+                            <span class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">Alamat lengkap</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 min-h-[42px] px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent dark:bg-obsidianElevated/40 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer smooth-hover">
+                            <input type="checkbox" class="censor-checkbox w-4 h-4 rounded" value="foto">
+                            <span class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">Pas foto</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 min-h-[42px] px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent dark:bg-obsidianElevated/40 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer smooth-hover">
+                            <input type="checkbox" class="censor-checkbox w-4 h-4 rounded" value="ttd" checked>
+                            <span class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">Tanda tangan</span>
+                        </label>
+                    </div>
                 </div>
-            </div>
 
-            <!-- CONTAINER 3: HASIL DARI SERVER PYTHON -->
-            <div id="result-container" class="hidden relative w-full max-w-lg mx-auto">
-                <img id="result-image" src="" alt="Hasil Sensor KTP" class="w-full h-auto rounded-xl shadow-md border border-slate-300">
-                <div id="loading-overlay" class="hidden absolute inset-0 bg-slate-900/60 rounded-xl flex flex-col items-center justify-center text-white">
-                    <div class="w-8 h-8 border-4 border-white border-t-transparent rounded-full animate-spin mb-2"></div>
-                    <span class="text-sm font-medium">Memproses di Python...</span>
+                <!-- Bagian 3: Teks Watermark + Tombol Sekunder Eksplisit "Terapkan" -->
+                <div class="bg-white/95 dark:bg-obsidianCard/95 p-5 sm:p-6 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3 theme-transition">
+                    <div>
+                        <label for="watermark-text" class="block font-display text-sm sm:text-base font-semibold text-slate-950 dark:text-white">
+                            Teks watermark
+                        </label>
+                        <p class="text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Ditambahkan melintang tipis pada hasil gambar.</p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="watermark-text" maxlength="120"
+                            class="flex-1 h-10 px-3.5 text-xs sm:text-sm font-normal text-slate-900 dark:text-slate-100 bg-white dark:bg-obsidianElevated border border-slate-300 dark:border-slate-700 rounded-lg focus:border-trust outline-none theme-transition">
+                        <button type="button" id="btn-apply-wm" class="h-10 px-5 rounded-full text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-obsidianElevated hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 smooth-hover shrink-0">
+                            Terapkan
+                        </button>
+                    </div>
                 </div>
-            </div>
 
-            <!-- Tombol Aksi Utama -->
-            <div class="mt-4 flex flex-wrap justify-center gap-3">
-                <button id="btn-capture" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow transition">
-                    📸 Ambil Foto KTP
-                </button>
-                <button id="btn-confirm-crop" class="hidden px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg shadow transition">
-                    ✅ Kunci Posisi & Proses di Python
-                </button>
-                <button id="btn-retake" class="hidden px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-medium rounded-lg transition">
-                    🔄 Ulangi Foto / Upload
-                </button>
-            </div>
-        </section>
-
-        <!-- 3. Panel Kontrol Sensor & Watermark -->
-        <section class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200 space-y-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                    <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider">3. Pilih Bagian yang Akan Disensor</h2>
-                    <p class="text-xs text-slate-500">Setiap perubahan akan otomatis dikirim ulang ke Python.</p>
-                </div>
-                <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-lg border border-slate-200">
-                    <span class="text-xs font-semibold text-slate-600 pl-1">Gaya Sensor:</span>
-                    <select id="censor-mode" class="text-xs font-medium bg-white border border-slate-300 rounded px-2 py-1 outline-none">
-                        <option value="black">⬛ Blok Hitam Solid</option>
-                        <option value="blur">🌫️ Efek Blur (Gaussian)</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Preset Skenario Cepat (One-Click Presets) -->
-            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-                <span class="block text-xs font-semibold text-slate-600 mb-2">⚡ Pilih Skenario Cepat (Otomatis Atur Sensor & Watermark):</span>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" data-preset="job" class="preset-btn px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-md shadow-sm transition">
-                        💼 Lamaran Kerja
-                    </button>
-                    <button type="button" data-preset="fintech" class="preset-btn px-3 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-md transition">
-                        🏦 Verifikasi Bank / Fintech
-                    </button>
-                    <button type="button" data-preset="rental" class="preset-btn px-3 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-md transition">
-                        🔑 Sewa Kendaraan / Properti
-                    </button>
-                    <button type="button" data-preset="max" class="preset-btn px-3 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-md transition">
-                        🔒 Sensor Maksimal
-                    </button>
-                </div>
-            </div>
-                
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <label class="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50">
-                    <input type="checkbox" class="censor-checkbox w-4 h-4 text-blue-600 rounded" value="nik" checked>
-                    <span class="text-sm font-medium">NIK (16 Digit)</span>
-                </label>
-                <label class="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50">
-                    <input type="checkbox" class="censor-checkbox w-4 h-4 text-blue-600 rounded" value="nama">
-                    <span class="text-sm font-medium">Nama Lengkap</span>
-                </label>
-                <label class="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50">
-                    <input type="checkbox" class="censor-checkbox w-4 h-4 text-blue-600 rounded" value="ttl" checked>
-                    <span class="text-sm font-medium">Tempat / Tgl Lahir</span>
-                </label>
-                <label class="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50">
-                    <input type="checkbox" class="censor-checkbox w-4 h-4 text-blue-600 rounded" value="alamat" checked>
-                    <span class="text-sm font-medium">Alamat Lengkap</span>
-                </label>
-                <label class="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50">
-                    <input type="checkbox" class="censor-checkbox w-4 h-4 text-blue-600 rounded" value="foto">
-                    <span class="text-sm font-medium">Pas Foto</span>
-                </label>
-                <label class="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50">
-                    <input type="checkbox" class="censor-checkbox w-4 h-4 text-blue-600 rounded" value="ttd" checked>
-                    <span class="text-sm font-medium">Tanda Tangan</span>
-                </label>
-            </div>
-
-            <!-- 4. Input Teks Watermark -->
-            <div class="pt-3 border-t border-slate-100">
-                <label for="watermark-text" class="block text-sm font-semibold text-slate-700 mb-1">
-                    4. Teks Watermark Penggunaan KTP
-                </label>
-                <div class="flex gap-2">
-                    <input type="text" id="watermark-text" 
-                        value=""
-                        class="flex-1 p-2.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                    <button id="btn-apply-wm" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium rounded-lg transition">
-                        Terapkan
-                    </button>
-                </div>
-            </div>
-
-            <!-- Tombol Download -->
-            <div id="download-section" class="hidden pt-2">
-                <a id="btn-download" href="#" download="KTP-Tersensor-Aman.jpg" class="w-full py-3 bg-blue-900 hover:bg-blue-950 text-white font-bold rounded-lg shadow-md transition flex items-center justify-center gap-2">
-                    ⬇️ Download Hasil KTP Tersensor (.JPG)
-                </a>
-            </div>
-        </section>
-
+            </section>
+        </div>
     </main>
 
-    <!-- Script Penghubung ke Backend Python (/proses-ktp) -->
     <script>
-        const videoFeed = document.getElementById('video-feed');
+        // Pengalih Tema + Tekstur Latar Belakang (Default = Dark / Black)
+        const pageBody = document.getElementById('page-body');
+        const btnThemeToggle = document.getElementById('btn-theme-toggle');
+        const themeLabel = document.getElementById('theme-label');
+
+        function syncThemeUI() {
+            const isDark = document.documentElement.classList.contains('dark');
+            themeLabel.textContent = isDark ? 'Mode Terang' : 'Mode Gelap';
+            if (isDark) {
+                pageBody.classList.remove('bg-security-grid-light');
+                pageBody.classList.add('bg-security-grid-dark');
+            } else {
+                pageBody.classList.remove('bg-security-grid-dark');
+                pageBody.classList.add('bg-security-grid-light');
+            }
+        }
+
+        btnThemeToggle.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('jagaktp-theme', isDark ? 'dark' : 'light');
+            syncThemeUI();
+        });
+        syncThemeUI();
+
+        // Referensi DOM
+        const emptyContainer = document.getElementById('empty-container');
         const cameraContainer = document.getElementById('camera-container');
         const uploadContainer = document.getElementById('upload-container');
         const resultContainer = document.getElementById('result-container');
         const resultImage = document.getElementById('result-image');
         const loadingOverlay = document.getElementById('loading-overlay');
+        const canvasTools = document.getElementById('canvas-tools');
 
-        const btnModeCamera = document.getElementById('btn-mode-camera');
+        const workspaceStatus = document.getElementById('workspace-status');
+
+        const videoFeed = document.getElementById('video-feed');
         const inputUpload = document.getElementById('input-upload');
         const imageToCrop = document.getElementById('image-to-crop');
         const uploadStage = document.getElementById('upload-stage');
         const imageWrapper = document.getElementById('image-wrapper');
         const resizeHandles = document.querySelectorAll('.resize-handle');
 
-        const btnCapture = document.getElementById('btn-capture');
-        const btnConfirmCrop = document.getElementById('btn-confirm-crop');
-        const btnRetake = document.getElementById('btn-retake');
-        const btnDownload = document.getElementById('btn-download');
-        const downloadSection = document.getElementById('download-section');
-        const workspaceTitle = document.getElementById('workspace-title');
+        const btnPrimary = document.getElementById('btn-primary-action');
+        const btnSecondaryCamera = document.getElementById('btn-secondary-camera');
+        const btnSecondaryUpload = document.getElementById('btn-secondary-upload');
 
         const censorCheckboxes = document.querySelectorAll('.censor-checkbox');
         const censorModeSelect = document.getElementById('censor-mode');
         const watermarkInput = document.getElementById('watermark-text');
         const btnApplyWm = document.getElementById('btn-apply-wm');
 
+        let appPhase = 'empty';
         let currentStream = null;
         let rawBase64Image = null;
+        let latestDownloadUrl = null;
 
         let imgState = { x: 0, y: 0, scale: 1, rotation: 0 };
         let minScale = 0.1;
         let maxScale = 5.0;
 
         const activePointers = new Map();
-        let interactionMode = null; // 'pan' | 'pinch' | 'resize'
+        let interactionMode = null;
         let dragStart = { x: 0, y: 0 };
         let initialPinchDist = 0;
         let initialScale = 1;
@@ -288,7 +431,6 @@
 
         function updateImageTransform() {
             imageWrapper.style.transform = `translate(calc(-50% + ${imgState.x}px), calc(-50% + ${imgState.y}px)) rotate(${imgState.rotation}deg) scale(${imgState.scale})`;
-            
             const invScale = 1 / imgState.scale;
             resizeHandles.forEach(handle => {
                 handle.style.transform = `scale(${invScale})`;
@@ -314,6 +456,13 @@
             updateImageTransform();
         }
 
+        const stageObserver = new ResizeObserver(() => {
+            if (appPhase === 'upload' && imageToCrop.naturalWidth) {
+                fitImageToStage();
+            }
+        });
+        stageObserver.observe(uploadStage);
+
         function getDistance(p1, p2) {
             return Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY);
         }
@@ -326,10 +475,71 @@
             };
         }
 
-        // 1. AKSES KAMERA
+        function setPhase(phase) {
+            appPhase = phase;
+            emptyContainer.classList.add('hidden');
+            cameraContainer.classList.add('hidden');
+            uploadContainer.classList.add('hidden');
+            resultContainer.classList.add('hidden');
+            canvasTools.classList.add('hidden');
+
+            btnSecondaryCamera.classList.add('hidden');
+            btnSecondaryUpload.classList.add('hidden');
+
+            if (phase === 'empty') {
+                emptyContainer.classList.remove('hidden');
+                workspaceStatus.textContent = 'Siap menerima foto e-KTP';
+                btnPrimary.textContent = 'Unggah Foto KTP';
+                btnSecondaryCamera.classList.remove('hidden');
+            } else if (phase === 'camera') {
+                cameraContainer.classList.remove('hidden');
+                workspaceStatus.textContent = 'Posisikan e-KTP di dalam bingkai biru';
+                btnPrimary.textContent = 'Ambil Foto KTP';
+                btnSecondaryUpload.classList.remove('hidden');
+            } else if (phase === 'upload') {
+                uploadContainer.classList.remove('hidden');
+                canvasTools.classList.remove('hidden');
+                workspaceStatus.textContent = 'Sesuaikan posisi dengan garis panduan';
+                btnPrimary.textContent = 'Sensor & Buat Watermark';
+                btnSecondaryUpload.classList.remove('hidden');
+                btnSecondaryCamera.classList.remove('hidden');
+            } else if (phase === 'result') {
+                resultContainer.classList.remove('hidden');
+                workspaceStatus.textContent = 'Selesai · Sensor dan watermark diterapkan';
+                btnPrimary.textContent = 'Unduh Hasil (.JPG)';
+                btnSecondaryUpload.classList.remove('hidden');
+                btnSecondaryCamera.classList.remove('hidden');
+            }
+        }
+
+        btnPrimary.addEventListener('click', () => {
+            if (appPhase === 'empty') {
+                inputUpload.click();
+            } else if (appPhase === 'camera') {
+                captureFromCamera();
+            } else if (appPhase === 'upload') {
+                confirmUploadPosition();
+            } else if (appPhase === 'result' && latestDownloadUrl) {
+                const link = document.createElement('a');
+                link.href = latestDownloadUrl;
+                link.download = 'JagaKTP-Tersensor.jpg';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        });
+
+        btnSecondaryCamera.addEventListener('click', startCamera);
+        btnSecondaryUpload.addEventListener('click', () => {
+            stopCamera();
+            inputUpload.value = '';
+            inputUpload.click();
+        });
+
+        // 1. Kamera
         async function startCamera() {
             stopCamera();
-            resetUI('camera');
+            setPhase('camera');
             try {
                 currentStream = await navigator.mediaDevices.getUserMedia({
                     video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 800 } },
@@ -337,7 +547,8 @@
                 });
                 videoFeed.srcObject = currentStream;
             } catch (err) {
-                alert('Kamera tidak tersedia atau izin ditolak. Silakan gunakan tombol "Upload dari Galeri".');
+                alert('Kamera tidak tersedia atau izin ditolak. Silakan unggah foto dari perangkat Anda.');
+                setPhase('empty');
             }
         }
 
@@ -348,25 +559,50 @@
             }
         }
 
-        // 2. UPLOAD & INISIALISASI BOUNDING BOX
+        function captureFromCamera() {
+            if (!videoFeed.videoWidth) return;
+            const tempCanvas = document.createElement('canvas');
+            const targetAspect = 1.586;
+            const vw = videoFeed.videoWidth;
+            const vh = videoFeed.videoHeight;
+            const vAspect = vw / vh;
+
+            let sx = 0, sy = 0, sWidth = vw, sHeight = vh;
+            if (vAspect > targetAspect) {
+                sWidth = vh * targetAspect;
+                sx = (vw - sWidth) / 2;
+            } else {
+                sHeight = vw / targetAspect;
+                sy = (vh - sHeight) / 2;
+            }
+
+            tempCanvas.width = 1000;
+            tempCanvas.height = Math.round(1000 / targetAspect);
+            tempCanvas.getContext('2d').drawImage(videoFeed, sx, sy, sWidth, sHeight, 0, 0, tempCanvas.width, tempCanvas.height);
+
+            rawBase64Image = tempCanvas.toDataURL('image/jpeg', 0.92);
+            stopCamera();
+            sendToPythonBackend();
+        }
+
+        // 2. Upload & Validasi File
         inputUpload.addEventListener('change', function (e) {
             const file = e.target.files[0];
             if (!file) return;
 
-            // Validasi Tipe & Ukuran File (Maks 10 MB)
             if (!file.type.startsWith('image/')) {
-                alert('File tidak valid. Harap pilih file gambar (JPG, PNG, atau WEBP).');
+                alert('Format tidak didukung. Pilih file gambar JPG, PNG, atau WEBP.');
                 inputUpload.value = '';
                 return;
             }
             if (file.size > 10 * 1024 * 1024) {
-                alert('Ukuran file terlalu besar (maksimal 10 MB). Silakan pilih foto yang lebih ringan.');
+                alert('Ukuran file melebihi batas 10 MB.');
                 inputUpload.value = '';
                 return;
             }
 
             stopCamera();
-            resetUI('upload');
+            setPhase('upload');
 
             const guideClone = document.getElementById('ktp-guide-overlay').cloneNode(true);
             guideClone.id = '';
@@ -385,7 +621,7 @@
             reader.readAsDataURL(file);
         });
 
-        // Listener khusus titik sudut (PC Corner Resize seperti MS Word)
+        // Gesture & Corner Handles
         resizeHandles.forEach(handle => {
             handle.addEventListener('pointerdown', (e) => {
                 e.stopPropagation();
@@ -398,7 +634,6 @@
             });
         });
 
-        // Listener utama stage: 1 jari/mouse untuk Pan, 2 jari untuk Pinch-to-Zoom
         uploadStage.addEventListener('pointerdown', (e) => {
             if (interactionMode === 'resize') return;
             e.preventDefault();
@@ -447,14 +682,10 @@
             if (uploadStage.hasPointerCapture(e.pointerId)) {
                 uploadStage.releasePointerCapture(e.pointerId);
             }
-
             if (activePointers.size === 1) {
-                const remainingPointer = Array.from(activePointers.values())[0];
+                const rem = Array.from(activePointers.values())[0];
                 interactionMode = 'pan';
-                dragStart = {
-                    x: remainingPointer.clientX - imgState.x,
-                    y: remainingPointer.clientY - imgState.y
-                };
+                dragStart = { x: rem.clientX - imgState.x, y: rem.clientY - imgState.y };
             } else if (activePointers.size === 0) {
                 interactionMode = null;
             }
@@ -463,54 +694,21 @@
         uploadStage.addEventListener('pointerup', endPointerInteraction);
         uploadStage.addEventListener('pointercancel', endPointerInteraction);
 
-        // Kontrol Rotasi & Reset
         document.getElementById('btn-rotate-left').addEventListener('click', () => {
             imgState.rotation = (imgState.rotation - 90) % 360;
             fitImageToStage();
         });
-
         document.getElementById('btn-rotate-right').addEventListener('click', () => {
             imgState.rotation = (imgState.rotation + 90) % 360;
             fitImageToStage();
         });
-
         document.getElementById('btn-reset-pos').addEventListener('click', () => {
             imgState.rotation = 0;
             fitImageToStage();
         });
 
-        // 3. AMBIL FOTO DARI KAMERA
-        btnCapture.addEventListener('click', () => {
-            if (!videoFeed.videoWidth) return;
-
-            const tempCanvas = document.createElement('canvas');
-            const targetAspect = 1.586;
-            const vw = videoFeed.videoWidth;
-            const vh = videoFeed.videoHeight;
-            const vAspect = vw / vh;
-
-            let sx = 0, sy = 0, sWidth = vw, sHeight = vh;
-            if (vAspect > targetAspect) {
-                sWidth = vh * targetAspect;
-                sx = (vw - sWidth) / 2;
-            } else {
-                sHeight = vw / targetAspect;
-                sy = (vh - sHeight) / 2;
-            }
-
-            tempCanvas.width = 1000;
-            tempCanvas.height = Math.round(1000 / targetAspect);
-            tempCanvas.getContext('2d').drawImage(videoFeed, sx, sy, sWidth, sHeight, 0, 0, tempCanvas.width, tempCanvas.height);
-
-            rawBase64Image = tempCanvas.toDataURL('image/jpeg', 0.92);
-            stopCamera();
-            sendToPythonBackend();
-        });
-
-        // 4. KONFIRMASI POSISI UPLOAD (Tangkap seluruh area bingkai 1.586:1 apa adanya)
-        btnConfirmCrop.addEventListener('click', () => {
+        function confirmUploadPosition() {
             if (!imageToCrop.src) return;
-
             const outputW = 1000;
             const outputH = Math.round(1000 / 1.586);
             const ratio = outputW / uploadStage.clientWidth;
@@ -520,7 +718,7 @@
             canvas.height = outputH;
             const ctx = canvas.getContext('2d');
 
-            ctx.fillStyle = '#000000';
+            ctx.fillStyle = '#06080D';
             ctx.fillRect(0, 0, outputW, outputH);
 
             ctx.save();
@@ -532,14 +730,15 @@
 
             rawBase64Image = canvas.toDataURL('image/jpeg', 0.92);
             sendToPythonBackend();
-        });
+        }
 
-        // 5. KIRIM GAMBAR & KONFIGURASI KE PYTHON (/proses-ktp)
+        // 3. Komunikasi Backend Python
         async function sendToPythonBackend() {
             if (!rawBase64Image) return;
 
-            resetUI('result');
+            setPhase('result');
             loadingOverlay.classList.remove('hidden');
+            workspaceStatus.textContent = 'Memproses gambar...';
 
             const selectedFields = Array.from(censorCheckboxes)
                 .filter(cb => cb.checked)
@@ -551,66 +750,49 @@
                 watermark: watermarkInput.value,
                 mode: censorModeSelect.value
             };
+
             try {
                 const response = await fetch('/proses-ktp', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
-
                 const data = await response.json();
                 if (data.status === 'success') {
                     resultImage.src = data.result_image;
-                    btnDownload.href = data.result_image;
+                    latestDownloadUrl = data.result_image;
+                    workspaceStatus.textContent = `Selesai · ${selectedFields.length} bagian disensor`;
                 } else {
-                    alert(data.message || 'Terjadi kesalahan saat memproses gambar di Python.');
+                    alert(data.message || 'Terjadi kesalahan saat memproses gambar.');
+                    workspaceStatus.textContent = 'Gagal memproses gambar';
                 }
             } catch (error) {
                 console.error(error);
-                alert('Gagal terhubung ke server Python. Pastikan server Flask berjalan.');
+                alert('Gagal terhubung ke server. Periksa koneksi internet Anda.');
+                workspaceStatus.textContent = 'Koneksi terputus';
             } finally {
                 loadingOverlay.classList.add('hidden');
             }
         }
 
-        censorCheckboxes.forEach(cb => cb.addEventListener('change', sendToPythonBackend));
-        censorModeSelect.addEventListener('change', sendToPythonBackend);
-        btnApplyWm.addEventListener('click', sendToPythonBackend);
-
-        btnModeCamera.addEventListener('click', startCamera);
-        btnRetake.addEventListener('click', () => {
-            rawBase64Image = null;
-            inputUpload.value = '';
-            startCamera();
+        // Trigger Kontrol Sensor & Watermark
+        censorCheckboxes.forEach(cb => cb.addEventListener('change', () => {
+            if (rawBase64Image) sendToPythonBackend();
+        }));
+        censorModeSelect.addEventListener('change', () => {
+            if (rawBase64Image) sendToPythonBackend();
+        });
+        btnApplyWm.addEventListener('click', () => {
+            if (rawBase64Image) sendToPythonBackend();
+        });
+        watermarkInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (rawBase64Image) sendToPythonBackend();
+            }
         });
 
-        function resetUI(mode) {
-            cameraContainer.classList.add('hidden');
-            uploadContainer.classList.add('hidden');
-            resultContainer.classList.add('hidden');
-            btnCapture.classList.add('hidden');
-            btnConfirmCrop.classList.add('hidden');
-            btnRetake.classList.add('hidden');
-            downloadSection.classList.add('hidden');
-
-            if (mode === 'camera') {
-                workspaceTitle.textContent = '2. Posisikan KTP Sesuai Garis Panduan';
-                cameraContainer.classList.remove('hidden');
-                btnCapture.classList.remove('hidden');
-            } else if (mode === 'upload') {
-                workspaceTitle.textContent = '2. Sesuaikan Posisi Foto KTP yang Diunggah';
-                uploadContainer.classList.remove('hidden');
-                btnConfirmCrop.classList.remove('hidden');
-                btnRetake.classList.remove('hidden');
-            } else if (mode === 'result') {
-                workspaceTitle.textContent = 'Hasil Sensor dari Python (Ubah Centang di Bawah untuk Edit)';
-                resultContainer.classList.remove('hidden');
-                btnRetake.classList.remove('hidden');
-                downloadSection.classList.remove('hidden');
-            }
-        }
-
-        // 6. LOGIKA ONE-CLICK PRESETS & TANGGAL OTOMATIS
+        // 4. Skenario Preset & Tanggal Otomatis
         function getFormattedToday() {
             const now = new Date();
             const day = String(now.getDate()).padStart(2, '0');
@@ -653,8 +835,8 @@
             presetButtons.forEach(btn => {
                 const isActive = btn.dataset.preset === presetKey;
                 btn.className = isActive
-                    ? 'preset-btn px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-md shadow-sm transition'
-                    : 'preset-btn px-3 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-md transition';
+                    ? 'preset-btn h-9 px-4 rounded-full text-xs font-medium bg-slate-900 dark:bg-white text-white dark:text-slate-950 smooth-hover'
+                    : 'preset-btn h-9 px-4 rounded-full text-xs font-medium bg-white dark:bg-obsidianElevated text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 smooth-hover';
             });
 
             if (rawBase64Image) {
@@ -666,9 +848,9 @@
             btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
         });
 
+        // Inisialisasi Awal
         watermarkInput.value = CENSOR_PRESETS.job.watermark(getFormattedToday());
-
-        window.addEventListener('DOMContentLoaded', startCamera);
+        setPhase('empty');
     </script>
 </body>
 </html>
