@@ -1,160 +1,198 @@
-from flask import Flask, render_template, request, jsonify
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
-import base64
-import io
 import os
+import io
+import gc
+import math
+import base64
+import hashlib
+from flask import Flask, render_template, request, jsonify
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-# Locate the templates folder reliably on Vercel
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TEMPLATE_DIR = os.path.join(BASE_DIR, 'templates')
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+app = Flask(__name__, template_folder=os.path.join(BASE_DIR, 'templates'))
 
-app = Flask(__name__, template_folder=TEMPLATE_DIR)
-
-# Batasi ukuran payload maksimal 12 MB & batas piksel Pillow (anti decompression bomb)
+# Batas maksimal payload HTTP 12 MB untuk mencegah memori habis (DoS)
 app.config['MAX_CONTENT_LENGTH'] = 12 * 1024 * 1024
-Image.MAX_IMAGE_PIXELS = 25_000_000  # Maksimal ~25 Megapiksel
 
-ALLOWED_FIELDS = {'nik', 'nama', 'ttl', 'alamat', 'foto', 'ttd'}
-ALLOWED_MODES = {'black', 'blur'}
-
+# Pemetaan koordinat relatif standar e-KTP Indonesia (rasio 1.586:1)
+# Format: (rx, ry, rw, rh) dalam proporsi 0.0 - 1.0
 KTP_COORDINATES = {
-    'nik':    (0.23, 0.140, 0.47, 0.080),
-    'nama':   (0.22, 0.235, 0.47, 0.042),
-    'ttl':    (0.22, 0.282, 0.47, 0.042),
-    'alamat': (0.26, 0.380, 0.43, 0.165),
-    'foto':   (0.73, 0.195, 0.22, 0.410),
-    'ttd':    (0.70, 0.650, 0.27, 0.280)
+    'nik':    (0.230, 0.140, 0.470, 0.080),
+    'nama':   (0.220, 0.235, 0.470, 0.042),
+    'ttl':    (0.220, 0.282, 0.470, 0.042),
+    'alamat': (0.260, 0.380, 0.430, 0.165),
+    'foto':   (0.730, 0.195, 0.220, 0.410),
+    'ttd':    (0.700, 0.650, 0.270, 0.280),
 }
 
-def get_safe_font(size=22):
-    try:
-        return ImageFont.load_default(size=size)
-    except TypeError:
-        return ImageFont.load_default()
 
-# Security & No-Cache Headers untuk mencegah penyimpanan gambar KTP di cache browser/proxy
+def load_clean_font(size: int) -> ImageFont.FreeTypeFont:
+    """Memuat font sans-serif yang tersedia di sistem Linux (Vercel) maupun Windows/macOS lokal."""
+    font_candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "C:\\Windows\\Fonts\\arialbd.ttf",
+        "/System/Library/Fonts/Helvetica.ttc",
+    ]
+    for path in font_candidates:
+        if os.path.exists(path):
+            try:
+                return ImageFont.truetype(path, size=size)
+            except Exception:
+                continue
+    return ImageFont.load_default()
+
+
+def apply_destructive_pixelation(region: Image.Image, block_size: int = 14) -> Image.Image:
+    """Mengganti blur lemah dengan pikselasi blok kasar yang tidak dapat direkonstruksi."""
+    w, h = region.size
+    small_w = max(1, w // block_size)
+    small_h = max(1, h // block_size)
+    small = region.resize((small_w, small_h), resample=Image.Resampling.BILINEAR)
+    return small.resize((w, h), resample=Image.Resampling.NEAREST)
+
+
+def apply_forensic_tiled_watermark(base_image: Image.Image, text: str) -> Image.Image:
+    """
+    Menerapkan pola watermark diagonal berulang (staggered tiled grid) di seluruh permukaan kartu
+    untuk mencegah penghapusan melalui cropping atau content-aware fill.
+    """
+    clean_text = text.strip()[:120]
+    if not clean_text:
+        return base_image
+
+    width, height = base_image.size
+    diagonal = int(math.hypot(width, height))
+
+    # Buat lapisan transparan ekstra lebar agar seluruh sudut kartu tertutup penuh setelah rotasi
+    tile_layer = Image.new("RGBA", (diagonal * 2, diagonal * 2), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(tile_layer)
+
+    font_size = max(15, int(width * 0.021))
+    font = load_clean_font(font_size)
+
+    bbox = draw.textbbox((0, 0), clean_text, font=font)
+    text_w = max(1, bbox[2] - bbox[0])
+    text_h = max(1, bbox[3] - bbox[1])
+
+    step_x = text_w + int(width * 0.14)
+    step_y = text_h + int(height * 0.16)
+
+    # Render pola jaring bergeser (staggered) dengan kontras ganda (bayangan gelap + teks putih tipis)
+    for row_idx, y in enumerate(range(0, diagonal * 2, step_y)):
+        offset_x = (step_x // 2) if (row_idx % 2 == 1) else 0
+        for x in range(-step_x, diagonal * 2 + step_x, step_x):
+            pos_x = x + offset_x
+            # Bayangan gelap tipis agar terbaca di latar kartu KTP yang terang
+            draw.text((pos_x + 1, y + 1), clean_text, font=font, fill=(10, 15, 25, 42))
+            # Teks utama semi-transparan
+            draw.text((pos_x, y), clean_text, font=font, fill=(255, 255, 255, 52))
+
+    # Putar lapisan watermark sebesar -22 derajat
+    rotated_layer = tile_layer.rotate(22, resample=Image.Resampling.BICUBIC, expand=False)
+
+    # Potong bagian tengah lapisan sesuai ukuran tepat kartu e-KTP
+    crop_left = (rotated_layer.width - width) // 2
+    crop_top = (rotated_layer.height - height) // 2
+    cropped_watermark = rotated_layer.crop((crop_left, crop_top, crop_left + width, crop_top + height))
+
+    composed = Image.alpha_composite(base_image.convert("RGBA"), cropped_watermark)
+    return composed.convert("RGB")
+
+
 @app.after_request
 def add_security_headers(response):
+    """Menambahkan header keamanan HTTP ketat dan melarang penyimpanan cache di browser/proxy."""
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['X-Frame-Options'] = 'DENY'
     response.headers['Referrer-Policy'] = 'no-referrer'
-    response.headers['Permissions-Policy'] = 'camera=(self), microphone=(), geolocation=()'
-    if request.path == '/proses-ktp':
-        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
-        response.headers['Pragma'] = 'no-cache'
+    response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    response.headers['Pragma'] = 'no-cache'
     return response
 
+
 @app.route('/')
-def home():
+def index():
     return render_template('index.html')
 
-@app.errorhandler(413)
-def request_entity_too_large(error):
-    return jsonify({'status': 'error', 'message': 'Ukuran gambar melebihi batas maksimal 12 MB.'}), 413
 
 @app.route('/proses-ktp', methods=['POST'])
 def proses_ktp():
     try:
-        # 1. Validasi & Sanitasi Input
         data = request.get_json(silent=True)
         if not data or 'image' not in data:
-            return jsonify({'status': 'error', 'message': 'Payload gambar tidak ditemukan.'}), 400
+            return jsonify({'status': 'error', 'message': 'Data gambar tidak ditemukan.'}), 400
 
-        image_data = data.get('image', '')
-        if not isinstance(image_data, str) or ',' not in image_data:
-            return jsonify({'status': 'error', 'message': 'Format gambar tidak valid.'}), 400
+        raw_image_data = data['image']
+        if not isinstance(raw_image_data, str) or ',' not in raw_image_data:
+            return jsonify({'status': 'error', 'message': 'Format payload gambar tidak valid.'}), 400
 
-        raw_fields = data.get('fields', [])
-        if not isinstance(raw_fields, list):
-            raw_fields = []
-        selected_fields = [f for f in raw_fields if f in ALLOWED_FIELDS]
+        _, encoded = raw_image_data.split(',', 1)
+        image_bytes = base64.b64decode(encoded)
 
-        censor_mode = data.get('mode', 'black')
-        if censor_mode not in ALLOWED_MODES:
-            censor_mode = 'black'
+        with Image.open(io.BytesIO(image_bytes)) as opened_img:
+            # Terapkan orientasi EXIF jika ada, lalu salin data piksel murni (membuang seluruh metadata EXIF/GPS)
+            oriented = ImageOps.exif_transpose(opened_img).convert("RGB")
+            clean_img = Image.new("RGB", oriented.size)
+            clean_img.paste(oriented)
 
-        watermark_text = str(data.get('watermark', '')).strip()[:120]
+        width, height = clean_img.size
+        if width < 200 or height < 120 or width > 4000 or height > 4000:
+            return jsonify({'status': 'error', 'message': 'Dimensi gambar berada di luar batas wajar.'}), 400
 
-        # 2. Decode Base64 & Validasi Integritas File Gambar
-        _, encoded = image_data.split(",", 1)
-        img_bytes = base64.b64decode(encoded)
+        fields = data.get('fields', [])
+        if not isinstance(fields, list):
+            fields = []
 
-        # Verifikasi bahwa bytes benar-benar gambar valid sebelum diproses
-        verify_img = Image.open(io.BytesIO(img_bytes))
-        verify_img.verify()
+        mode = data.get('mode', 'black')
+        watermark_text = str(data.get('watermark', ''))
 
-        # Buka ulang dan salin piksel murni ke kanvas baru (membuang seluruh EXIF/GPS/ICC metadata)
-        source_img = Image.open(io.BytesIO(img_bytes)).convert("RGBA")
-        img = Image.new("RGBA", source_img.size)
-        img.paste(source_img)
-        width, height = img.size
+        draw = ImageDraw.Draw(clean_img)
 
-        draw = ImageDraw.Draw(img)
+        # Terapkan sensor pada setiap bidang yang dipilih
+        for field in fields:
+            if field in KTP_COORDINATES:
+                rx, ry, rw, rh = KTP_COORDINATES[field]
+                x1 = int(rx * width)
+                y1 = int(ry * height)
+                x2 = int((rx + rw) * width)
+                y2 = int((ry + rh) * height)
 
-        # 3. Apply Censoring
-        for field in selected_fields:
-            rx, ry, rw, rh = KTP_COORDINATES[field]
-            x1 = int(rx * width)
-            y1 = int(ry * height)
-            x2 = int((rx + rw) * width)
-            y2 = int((ry + rh) * height)
-
-            if censor_mode == 'blur':
-                cropped_area = img.crop((x1, y1, x2, y2))
-                blurred_area = cropped_area.filter(ImageFilter.GaussianBlur(radius=15))
-                img.paste(blurred_area, (x1, y1))
-            else:
-                draw.rectangle([x1, y1, x2, y2], fill=(0, 0, 0, 255))
-
-        # 4. Apply Subtle Watermark
-        if watermark_text:
-            txt_layer = Image.new("RGBA", img.size, (255, 255, 255, 0))
-            txt_draw = ImageDraw.Draw(txt_layer)
-
-            words = watermark_text.split(' ')
-            lines = []
-            current_line = ''
-            for word in words:
-                if len(current_line + word) > 42:
-                    lines.append(current_line.strip())
-                    current_line = word + ' '
+                if mode == 'blur':
+                    cropped_area = clean_img.crop((x1, y1, x2, y2))
+                    pixelated_area = apply_destructive_pixelation(cropped_area, block_size=14)
+                    clean_img.paste(pixelated_area, (x1, y1))
                 else:
-                    current_line += word + ' '
-            if current_line:
-                lines.append(current_line.strip())
+                    draw.rectangle([x1, y1, x2, y2], fill=(0, 0, 0))
 
-            font_size = max(14, int(width * 0.022))
-            font = get_safe_font(size=font_size)
+        # Terapkan Forensic Tiled Watermark
+        if watermark_text.strip():
+            clean_img = apply_forensic_tiled_watermark(clean_img, watermark_text)
 
-            y_offsets = [int(height * 0.12), int(height * 0.78)]
-            for start_y in y_offsets:
-                for idx, line in enumerate(lines):
-                    y_pos = start_y + (idx * (font_size + 4))
-                    txt_draw.text(
-                        (int(width * 0.18), y_pos),
-                        line,
-                        font=font,
-                        fill=(255, 255, 255, 85),
-                        stroke_width=1,
-                        stroke_fill=(0, 0, 0, 75)
-                    )
+        # Ekspor ke JPEG bersih di memori tanpa menyertakan blok EXIF apa pun
+        output_buffer = io.BytesIO()
+        clean_img.save(output_buffer, format="JPEG", quality=90, optimize=True)
+        final_bytes = output_buffer.getvalue()
 
-            rotated_txt = txt_layer.rotate(10, resample=Image.BICUBIC, expand=False)
-            img = Image.alpha_composite(img, rotated_txt)
+        # Hitung hash integritas SHA-256
+        sha256_hash = hashlib.sha256(final_bytes).hexdigest()
+        result_b64 = base64.b64encode(final_bytes).decode('utf-8')
 
-        # 5. Export JPEG Bersih Tanpa EXIF Metadata
-        final_img = img.convert("RGB")
-        buffered = io.BytesIO()
-        final_img.save(buffered, format="JPEG", quality=92, optimize=True)
-        result_base64 = base64.b64encode(buffered.getvalue()).decode('utf-8')
+        # Bebaskan memori sementara secara eksplisit
+        del image_bytes, clean_img, output_buffer
+        gc.collect()
 
         return jsonify({
             'status': 'success',
-            'result_image': f"data:image/jpeg;base64,{result_base64}"
+            'result_image': f'data:image/jpeg;base64,{result_b64}',
+            'sha256': sha256_hash
         })
+
     except Exception:
-        # Hindari membocorkan stack trace internal Python ke response API
-        return jsonify({'status': 'error', 'message': 'Gagal memproses gambar. Pastikan format gambar valid.'}), 400
+        return jsonify({
+            'status': 'error',
+            'message': 'Gagal memproses gambar. Pastikan file berupa gambar yang valid.'
+        }), 400
+
 
 if __name__ == '__main__':
-    app.run(debug=False, port=5000)
+    app.run(debug=False, host='127.0.0.1', port=5000)
