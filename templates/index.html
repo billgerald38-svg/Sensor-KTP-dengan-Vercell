@@ -44,7 +44,6 @@
             font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
             -webkit-font-smoothing: antialiased;
         }
-        /* Tekstur grid arsitektural tipis (24px kelipatan 4pt) + gradasi biru malam pekat di bagian bawah */
         .bg-security-grid-dark {
             background-color: #070A10;
             background-image:
@@ -79,7 +78,6 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-8 py-4 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="space-y-1.5">
                 <a href="/" class="inline-flex items-center gap-3 group">
-                    <!-- Logo Minimalis Geometris: Kartu Identitas dengan Garis Redaksi Biru Cobalt -->
                     <svg width="32" height="24" viewBox="0 0 32 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="shrink-0">
                         <rect x="1" y="1" width="30" height="22" rx="4" class="stroke-slate-900 dark:stroke-white" stroke-width="2"/>
                         <rect x="5" y="6" width="13" height="3.5" rx="1" fill="#2563EB"/>
@@ -245,11 +243,21 @@
                         </div>
 
                         <!-- FASE 2: HASIL DARI SERVER PYTHON -->
-                        <div id="result-container" class="hidden relative w-full aspect-[1.586/1] bg-[#06080D] rounded-xl overflow-hidden border border-slate-800">
-                            <img id="result-image" src="" alt="Hasil Sensor e-KTP" class="w-full h-full object-contain">
-                            <div id="loading-overlay" class="hidden absolute inset-0 bg-obsidian/85 flex flex-col items-center justify-center text-white">
-                                <div class="w-6 h-6 border-2 border-trust border-t-transparent rounded-full animate-spin mb-2"></div>
-                                <span class="text-xs font-medium text-slate-200">Memproses gambar...</span>
+                        <div id="result-container" class="hidden w-full">
+                            <div class="relative w-full aspect-[1.586/1] bg-[#06080D] rounded-xl overflow-hidden border border-slate-800">
+                                <img id="result-image" src="" alt="Hasil Sensor e-KTP" class="w-full h-full object-contain">
+                                <div id="loading-overlay" class="hidden absolute inset-0 bg-obsidian/85 flex flex-col items-center justify-center text-white">
+                                    <div class="w-6 h-6 border-2 border-trust border-t-transparent rounded-full animate-spin mb-2"></div>
+                                    <span class="text-xs font-medium text-slate-200">Memproses gambar...</span>
+                                </div>
+                            </div>
+                            <div id="integrity-bar" class="hidden mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                                <span>SHA-256 Integrity</span>
+                                     <button type="button" id="btn-copy-sha256" title="Klik untuk menyalin hash SHA-256"
+                                        class="inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors cursor-pointer max-w-[230px] sm:max-w-xs">
+                                        <code id="sha256-display" class="truncate"></code>
+                                    <span id="copy-sha256-badge" class="text-[10px] font-medium text-trust shrink-0">Salin</span>
+                                </button>
                             </div>
                         </div>
 
@@ -257,11 +265,15 @@
                 </div>
 
                 <!-- AREA SATU TOMBOL UTAMA (ONE MAIN BUTTON CONTEXTUAL) + AKSI SEKUNDER -->
-                <div class="mt-4 flex flex-wrap items-center gap-3">
+                <div class="mt-4 flex flex-wrap items-center gap-2.5 sm:gap-3">
                     <input type="file" id="input-upload" accept="image/*" class="hidden">
 
                     <button type="button" id="btn-primary-action" class="h-11 px-6 rounded-full bg-trust hover:bg-trustHover text-white text-sm font-semibold smooth-hover cursor-pointer">
                         Unggah Foto KTP
+                    </button>
+
+                    <button type="button" id="btn-secondary-adjust" class="hidden h-10 px-4 rounded-full text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-white dark:bg-obsidianCard smooth-hover">
+                        Sesuaikan posisi
                     </button>
 
                     <button type="button" id="btn-secondary-camera" class="h-10 px-4 rounded-full text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-white dark:bg-obsidianCard smooth-hover">
@@ -308,7 +320,7 @@
                         </div>
                         <select id="censor-mode" aria-label="Gaya sensor" class="h-9 px-3 rounded-full text-xs font-medium bg-slate-50 dark:bg-obsidianElevated text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 outline-none focus:border-trust theme-transition">
                             <option value="black">Blok hitam</option>
-                            <option value="blur">Blur halus</option>
+                            <option value="blur">Pikselasi blok</option>
                         </select>
                     </div>
 
@@ -346,7 +358,7 @@
                         <label for="watermark-text" class="block font-display text-sm sm:text-base font-semibold text-slate-950 dark:text-white">
                             Teks watermark
                         </label>
-                        <p class="text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Ditambahkan melintang tipis pada hasil gambar.</p>
+                        <p class="text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">Dicetak berulang diagonal melintasi seluruh kartu.</p>
                     </div>
                     <div class="flex flex-col sm:flex-row gap-2">
                         <input type="text" id="watermark-text" maxlength="120"
@@ -394,6 +406,24 @@
         const resultImage = document.getElementById('result-image');
         const loadingOverlay = document.getElementById('loading-overlay');
         const canvasTools = document.getElementById('canvas-tools');
+        const integrityBar = document.getElementById('integrity-bar');
+        const sha256Display = document.getElementById('sha256-display');
+        const btnCopySha256 = document.getElementById('btn-copy-sha256');
+        const copySha256Badge = document.getElementById('copy-sha256-badge');
+
+        btnCopySha256.addEventListener('click', async () => {
+            const hashValue = "SHA256:" + sha256Display.textContent.trim();
+            if (!hashValue) return;
+            try {
+                await navigator.clipboard.writeText(hashValue);
+                copySha256Badge.textContent = 'Tersalin';
+                setTimeout(() => {
+                    copySha256Badge.textContent = 'Salin';
+                }, 2000);
+            } catch (err) {
+                console.error('Gagal menyalin hash:', err);
+            }
+        });
 
         const workspaceStatus = document.getElementById('workspace-status');
 
@@ -405,6 +435,7 @@
         const resizeHandles = document.querySelectorAll('.resize-handle');
 
         const btnPrimary = document.getElementById('btn-primary-action');
+        const btnSecondaryAdjust = document.getElementById('btn-secondary-adjust');
         const btnSecondaryCamera = document.getElementById('btn-secondary-camera');
         const btnSecondaryUpload = document.getElementById('btn-secondary-upload');
 
@@ -417,6 +448,7 @@
         let currentStream = null;
         let rawBase64Image = null;
         let latestDownloadUrl = null;
+        let statusTimer = null;
 
         let imgState = { x: 0, y: 0, scale: 1, rotation: 0 };
         let minScale = 0.1;
@@ -428,6 +460,25 @@
         let initialPinchDist = 0;
         let initialScale = 1;
         let initialCornerDist = 1;
+
+        function setTemporaryStatus(message, fallbackText, duration = 2600) {
+            if (statusTimer) clearTimeout(statusTimer);
+            workspaceStatus.textContent = message;
+            if (fallbackText) {
+                statusTimer = setTimeout(() => {
+                    workspaceStatus.textContent = fallbackText;
+                }, duration);
+            }
+        }
+
+        function ensureGuideCloned() {
+            const cropperGuideContainer = document.getElementById('cropper-guide-clone');
+            if (!cropperGuideContainer.hasChildNodes()) {
+                const guideClone = document.getElementById('ktp-guide-overlay').cloneNode(true);
+                guideClone.id = '';
+                cropperGuideContainer.appendChild(guideClone);
+            }
+        }
 
         function updateImageTransform() {
             imageWrapper.style.transform = `translate(calc(-50% + ${imgState.x}px), calc(-50% + ${imgState.y}px)) rotate(${imgState.rotation}deg) scale(${imgState.scale})`;
@@ -476,6 +527,7 @@
         }
 
         function setPhase(phase) {
+            if (statusTimer) clearTimeout(statusTimer);
             appPhase = phase;
             emptyContainer.classList.add('hidden');
             cameraContainer.classList.add('hidden');
@@ -483,6 +535,7 @@
             resultContainer.classList.add('hidden');
             canvasTools.classList.add('hidden');
 
+            btnSecondaryAdjust.classList.add('hidden');
             btnSecondaryCamera.classList.add('hidden');
             btnSecondaryUpload.classList.add('hidden');
 
@@ -507,11 +560,14 @@
                 resultContainer.classList.remove('hidden');
                 workspaceStatus.textContent = 'Selesai · Sensor dan watermark diterapkan';
                 btnPrimary.textContent = 'Unduh Hasil (.JPG)';
+                if (imageToCrop.src) {
+                    btnSecondaryAdjust.classList.remove('hidden');
+                }
                 btnSecondaryUpload.classList.remove('hidden');
                 btnSecondaryCamera.classList.remove('hidden');
             }
         }
-
+    
         btnPrimary.addEventListener('click', () => {
             if (appPhase === 'empty') {
                 inputUpload.click();
@@ -527,6 +583,14 @@
                 link.click();
                 document.body.removeChild(link);
             }
+        });
+
+        // Tombol Sekunder "Sesuaikan posisi" di Fase Hasil
+        btnSecondaryAdjust.addEventListener('click', () => {
+            if (!imageToCrop.src) return;
+            ensureGuideCloned();
+            setPhase('upload');
+            requestAnimationFrame(updateImageTransform);
         });
 
         btnSecondaryCamera.addEventListener('click', startCamera);
@@ -580,7 +644,16 @@
             tempCanvas.height = Math.round(1000 / targetAspect);
             tempCanvas.getContext('2d').drawImage(videoFeed, sx, sy, sWidth, sHeight, 0, 0, tempCanvas.width, tempCanvas.height);
 
-            rawBase64Image = tempCanvas.toDataURL('image/jpeg', 0.92);
+            const capturedDataUrl = tempCanvas.toDataURL('image/jpeg', 0.92);
+            rawBase64Image = capturedDataUrl;
+
+            // Simpan ke imageToCrop agar tombol "Sesuaikan posisi" tetap berfungsi untuk foto kamera
+            imgState = { x: 0, y: 0, scale: 1, rotation: 0 };
+            imageToCrop.onload = () => {
+                fitImageToStage();
+            };
+            imageToCrop.src = capturedDataUrl;
+
             stopCamera();
             sendToPythonBackend();
         }
@@ -602,13 +675,8 @@
             }
 
             stopCamera();
+            ensureGuideCloned();
             setPhase('upload');
-
-            const guideClone = document.getElementById('ktp-guide-overlay').cloneNode(true);
-            guideClone.id = '';
-            const cropperGuideContainer = document.getElementById('cropper-guide-clone');
-            cropperGuideContainer.innerHTML = '';
-            cropperGuideContainer.appendChild(guideClone);
 
             const reader = new FileReader();
             reader.onload = function (event) {
@@ -733,7 +801,7 @@
         }
 
         // 3. Komunikasi Backend Python
-        async function sendToPythonBackend() {
+        async function sendToPythonBackend(customSuccessMsg = null) {
             if (!rawBase64Image) return;
 
             setPhase('result');
@@ -761,7 +829,18 @@
                 if (data.status === 'success') {
                     resultImage.src = data.result_image;
                     latestDownloadUrl = data.result_image;
-                    workspaceStatus.textContent = `Selesai · ${selectedFields.length} bagian disensor`;
+
+                    if (data.sha256) {
+                        sha256Display.textContent = data.sha256;
+                        integrityBar.classList.remove('hidden');
+                    }
+
+                    const defaultMsg = `Selesai · ${selectedFields.length} bagian disensor`;
+                    if (customSuccessMsg) {
+                        setTemporaryStatus(customSuccessMsg, defaultMsg, 2600);
+                    } else {
+                        workspaceStatus.textContent = defaultMsg;
+                    }
                 } else {
                     alert(data.message || 'Terjadi kesalahan saat memproses gambar.');
                     workspaceStatus.textContent = 'Gagal memproses gambar';
@@ -774,21 +853,31 @@
                 loadingOverlay.classList.add('hidden');
             }
         }
-
-        // Trigger Kontrol Sensor & Watermark
+        sha25
+        // Trigger Kontrol Sensor & Watermark + Umpan Balik Tombol Terapkan
         censorCheckboxes.forEach(cb => cb.addEventListener('change', () => {
             if (rawBase64Image) sendToPythonBackend();
         }));
         censorModeSelect.addEventListener('change', () => {
             if (rawBase64Image) sendToPythonBackend();
         });
-        btnApplyWm.addEventListener('click', () => {
-            if (rawBase64Image) sendToPythonBackend();
-        });
+
+        function handleApplyWatermark() {
+            if (rawBase64Image) {
+                sendToPythonBackend('Watermark diperbarui');
+            } else {
+                const fallback = appPhase === 'upload'
+                    ? 'Sesuaikan posisi dengan garis panduan'
+                    : 'Siap menerima foto e-KTP';
+                setTemporaryStatus('Teks watermark disimpan — unggah foto untuk melihat hasil', fallback, 3000);
+            }
+        }
+
+        btnApplyWm.addEventListener('click', handleApplyWatermark);
         watermarkInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                if (rawBase64Image) sendToPythonBackend();
+                handleApplyWatermark();
             }
         });
 
@@ -840,7 +929,7 @@
             });
 
             if (rawBase64Image) {
-                sendToPythonBackend();
+                sendToPythonBackend('Skenario diperbarui');
             }
         }
 
