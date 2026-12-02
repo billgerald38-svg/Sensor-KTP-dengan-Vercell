@@ -6,6 +6,7 @@ import base64
 import hashlib
 from flask import Flask, render_template, request, jsonify
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+import secrets #secrets lebih aman dari random karena bukan PS rng
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 app = Flask(__name__, template_folder=os.path.join(BASE_DIR, 'templates'))
@@ -26,7 +27,7 @@ KTP_COORDINATES = {
 
 
 def load_clean_font(size: int) -> ImageFont.FreeTypeFont:
-    """Memuat font sans-serif yang tersedia di sistem Linux (Vercel) maupun Windows/macOS lokal."""
+    #"""Memuat font sans-serif yang tersedia di sistem Linux (Vercel) maupun Windows/macOS lokal."""
     font_candidates = [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
@@ -43,7 +44,7 @@ def load_clean_font(size: int) -> ImageFont.FreeTypeFont:
 
 
 def apply_destructive_pixelation(region: Image.Image, block_size: int = 14) -> Image.Image:
-    """Mengganti blur lemah dengan pikselasi blok kasar yang tidak dapat direkonstruksi."""
+    #"""Mengganti blur lemah dengan pikselasi blok kasar yang tidak dapat direkonstruksi."""
     w, h = region.size
     small_w = max(1, w // block_size)
     small_h = max(1, h // block_size)
@@ -101,18 +102,55 @@ def apply_forensic_tiled_watermark(base_image: Image.Image, text: str) -> Image.
 
 @app.after_request
 def add_security_headers(response):
-    """Menambahkan header keamanan HTTP ketat dan melarang penyimpanan cache di browser/proxy."""
+    """Menambahkan header keamanan HTTP ketat, CSP, dan kebijakan no-cache."""
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['X-Frame-Options'] = 'DENY'
     response.headers['Referrer-Policy'] = 'no-referrer'
+    response.headers['Permissions-Policy'] = 'camera=(self), microphone=(), geolocation=()'
     response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     response.headers['Pragma'] = 'no-cache'
+    response.headers['Content-Security-Policy'] = (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data: blob:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none'; "
+        "base-uri 'self';"
+    )
     return response
 
 
 @app.route('/')
 def index():
     return render_template('index.html')
+
+
+def apply_hard_pixelation(region: Image.Image, block_size: int = 18) -> Image.Image:
+    """
+    Mengubah area sensitif menjadi blok piksel kasar beresolusi sangat rendah
+    disertai pengacakan nilai RGB (noise) berbasis CSPRNG (secrets) agar mustahil
+    direkonstruksi secara forensik.
+    """
+    w, h = region.size
+    small_w = max(1, w // block_size)
+    small_h = max(1, h // block_size)
+
+    small = region.resize((small_w, small_h), resample=Image.Resampling.BILINEAR)
+
+    pixels = small.load()
+    for y in range(small_h):
+        for x in range(small_w):
+            r, g, b = pixels[x, y]
+            jitter = secrets.randbelow(51) - 25
+            pixels[x, y] = (
+                max(0, min(255, r + jitter)),
+                max(0, min(255, g + jitter)),
+                max(0, min(255, b + jitter))
+            )
+
+    return small.resize((w, h), resample=Image.Resampling.NEAREST)
 
 
 @app.route('/proses-ktp', methods=['POST'])
@@ -157,9 +195,9 @@ def proses_ktp():
                 x2 = int((rx + rw) * width)
                 y2 = int((ry + rh) * height)
 
-                if mode == 'blur':
+                if mode in ('blur', 'pixelate'):
                     cropped_area = clean_img.crop((x1, y1, x2, y2))
-                    pixelated_area = apply_destructive_pixelation(cropped_area, block_size=14)
+                    pixelated_area = apply_hard_pixelation(cropped_area, block_size=18)
                     clean_img.paste(pixelated_area, (x1, y1))
                 else:
                     draw.rectangle([x1, y1, x2, y2], fill=(0, 0, 0))
