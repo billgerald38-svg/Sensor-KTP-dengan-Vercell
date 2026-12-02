@@ -42,16 +42,6 @@ def load_clean_font(size: int) -> ImageFont.FreeTypeFont:
                 continue
     return ImageFont.load_default()
 
-
-def apply_destructive_pixelation(region: Image.Image, block_size: int = 14) -> Image.Image:
-    #"""Mengganti blur lemah dengan pikselasi blok kasar yang tidak dapat direkonstruksi."""
-    w, h = region.size
-    small_w = max(1, w // block_size)
-    small_h = max(1, h // block_size)
-    small = region.resize((small_w, small_h), resample=Image.Resampling.BILINEAR)
-    return small.resize((w, h), resample=Image.Resampling.NEAREST)
-
-
 def apply_forensic_tiled_watermark(base_image: Image.Image, text: str) -> Image.Image:
     """
     Menerapkan pola watermark diagonal berulang (staggered tiled grid) di seluruh permukaan kartu
