@@ -43,20 +43,33 @@ notes: Penggunaan RNG yang tidak aman seperti modul random pythondihindari karen
 
 1. **Clone repository ini:**
    ```bash
-   git clone [https://github.com/](https://github.com/)<username-github-anda>/JagaKTP.git
+   git clone git@github.com:billgerald38-svg/Sensor-KTP-dengan-Vercell.git
    cd JagaKTP
+   ```
 
 2. Buat dan aktifkan virtual environment (opsional)
-    # Linux / macOS
-    python3 -m venv venv
-    source venv/bin/activate
+    #### Linux / macOS
+    ```python3 -m venv venv```
+    ```source venv/bin/activate```
 
-    # Windows
-    python -m venv venv
-    venv\Scripts\activate
+    ### Windows
+    ```python -m venv venv```
+    ```venv\Scripts\activate```
 
 3. Install dependensi
-    pip install -r requirements.txt
+    ```pip install -r requirements.txt```
 
 4. Jalankan dengan Flask
-    python api/index.py 
+    ```python api/index.py```
+
+## Uji Keamanan
+Kami menyediakan verifikasi keamanan melalui file test_security.py. Kode tersebut memverifikasi beberapa hal berikut:
+- Penghapusan Metadata EXIF & GPSc
+- Memverifikasi nilai piksel area sensor bernilai mutlak (0, 0, 0)
+- Memastikan kontras teks asli hancur dan tidak dapat direkonstruksi.
+- Memastikan nilai hash SHA-256 yang dikirim API cocok 100% dengan biner berkas unduhan. Silakan jalankan dengan
+- Memverifikasi distribusi watermark diagonal merata di seluruh permukaan kartu.
+- Memastikan payload korup atau tidak valid ditolak tanpa kebocoran stack trace
+
+Jalankan Verifikasi keamanan dengan
+```python -m pytest -v```
