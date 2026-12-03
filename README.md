@@ -25,3 +25,15 @@ flowchart LR
 
     B -->|Base64 Payload| C
     G -->|No-Store JSON + .JPG| H[Clean Download &<br/>SHA-256 Audit ID]
+
+*Keterangan singkat:*
+1. User mengupload/mengambil foto
+3. Kemudian user memposisikannya sesuai dengan garis petunjuk yang disediakan.
+3. Data foto tersebut (payload) dikirim dengan HTTPS POST untuk menghindari catatan di riwayat browser/log server. Ukuran file dibatasi untuk mencegah serangan DoS
+4. Metadata sensitif dihapus dengan Image.new("RGB") (membuat kanvas kosong yang tidak memiliki slot metadata) dan fungsi clean_img.paste(oriented) yang hanya menyalin RGB tanpa menyalin metadata.
+5. Bagian sensitif seperti NIK di sensor dengan warna hitam solid atau downscaled pixelation kemudian ditambahkan dengan noise dari algoritma CSPRNG yang aman secara kriptografi. 
+notes: Penggunaan RNG yang tidak aman seperti modul random pythondihindari karena bersifat deterministik dan berisiko untuk ditebak. Pengunaan gaussian blur juga dihindari karena masih mungkin untuk direverse.
+
+6. Watermark yang menjelaskan keperluan foto KTP dipasang secara diagonal di seluruh permukaan foto untuk menghindari cropping atau overlay watermark. 
+
+7. Verifikasi terakhir dengan SHA256 yang bisa disimpan oleh user. Sehingga jika dikemudian hari foto tersebut diedit atau disalahgunakan maka nilai hash dapat menjadi bukti
