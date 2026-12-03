@@ -38,3 +38,25 @@ notes: Penggunaan RNG yang tidak aman seperti modul random pythondihindari karen
 6. Watermark yang menjelaskan keperluan foto KTP dipasang secara diagonal di seluruh permukaan foto untuk menghindari cropping atau overlay watermark. 
 
 7. Verifikasi terakhir dengan SHA256 yang bisa disimpan oleh user. Sehingga jika dikemudian hari foto tersebut diedit atau disalahgunakan maka nilai hash dapat menjadi bukti
+
+## Panduan Instalasi di Lokal
+
+1. **Clone repository ini:**
+   ```bash
+   git clone [https://github.com/](https://github.com/)<username-github-anda>/JagaKTP.git
+   cd JagaKTP
+
+2. Buat dan aktifkan virtual environment (opsional)
+    # Linux / macOS
+    python3 -m venv venv
+    source venv/bin/activate
+
+    # Windows
+    python -m venv venv
+    venv\Scripts\activate
+
+3. Install dependensi
+    pip install -r requirements.txt
+
+4. Jalankan dengan Flask
+    python api/index.py 
