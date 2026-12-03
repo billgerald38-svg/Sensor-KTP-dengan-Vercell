@@ -24,7 +24,8 @@ flowchart LR
     end
 
     B -->|Base64 Payload| C
-    G -->|No-Store JSON + .JPG| H[Clean Download &<br/>SHA-256 Audit ID]```
+    G -->|No-Store JSON + .JPG| H[Clean Download &<br/>SHA-256 Audit ID]
+    ```
 
 *Keterangan singkat:*
 1. User mengupload/mengambil foto
