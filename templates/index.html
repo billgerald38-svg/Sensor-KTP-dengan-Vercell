@@ -373,8 +373,8 @@
         </div>
     </main>
 
-    <script>
-        // Pengalih Tema + Tekstur Latar Belakang (Default = Dark / Black)
+ <script>
+        // 1. Pengalih Tema + Tekstur Latar Belakang (Default = Dark / Black)
         const pageBody = document.getElementById('page-body');
         const btnThemeToggle = document.getElementById('btn-theme-toggle');
         const themeLabel = document.getElementById('theme-label');
@@ -398,10 +398,19 @@
         });
         syncThemeUI();
 
-        // Referensi DOM
+        // 2. Referensi DOM Utama
+        const statusDot = document.getElementById('status-dot');
+        const workspaceStatus = document.getElementById('workspace-status');
         const emptyContainer = document.getElementById('empty-container');
         const cameraContainer = document.getElementById('camera-container');
+        const videoFeed = document.getElementById('video-feed');
         const uploadContainer = document.getElementById('upload-container');
+        const uploadStage = document.getElementById('upload-stage');
+        const imageWrapper = document.getElementById('image-wrapper');
+        const imageToCrop = document.getElementById('image-to-crop');
+        const ktpGuideOverlay = document.getElementById('ktp-guide-overlay');
+        const cropperGuideClone = document.getElementById('cropper-guide-clone');
+
         const resultContainer = document.getElementById('result-container');
         const resultImage = document.getElementById('result-image');
         const loadingOverlay = document.getElementById('loading-overlay');
@@ -411,123 +420,99 @@
         const btnCopySha256 = document.getElementById('btn-copy-sha256');
         const copySha256Badge = document.getElementById('copy-sha256-badge');
 
-        btnCopySha256.addEventListener('click', async () => {
-            const hashValue = "SHA256:" + sha256Display.textContent.trim();
-            if (!hashValue) return;
-            try {
-                await navigator.clipboard.writeText(hashValue);
-                copySha256Badge.textContent = 'Tersalin';
-                setTimeout(() => {
-                    copySha256Badge.textContent = 'Salin';
-                }, 2000);
-            } catch (err) {
-                console.error('Gagal menyalin hash:', err);
-            }
-        });
-
-        const workspaceStatus = document.getElementById('workspace-status');
-
-        const videoFeed = document.getElementById('video-feed');
         const inputUpload = document.getElementById('input-upload');
-        const imageToCrop = document.getElementById('image-to-crop');
-        const uploadStage = document.getElementById('upload-stage');
-        const imageWrapper = document.getElementById('image-wrapper');
-        const resizeHandles = document.querySelectorAll('.resize-handle');
-
-        const btnPrimary = document.getElementById('btn-primary-action');
+        const btnPrimaryAction = document.getElementById('btn-primary-action');
         const btnSecondaryAdjust = document.getElementById('btn-secondary-adjust');
         const btnSecondaryCamera = document.getElementById('btn-secondary-camera');
         const btnSecondaryUpload = document.getElementById('btn-secondary-upload');
 
+        const btnResetPos = document.getElementById('btn-reset-pos');
+        const btnRotateLeft = document.getElementById('btn-rotate-left');
+        const btnRotateRight = document.getElementById('btn-rotate-right');
+
+        const presetButtons = document.querySelectorAll('.preset-btn');
         const censorCheckboxes = document.querySelectorAll('.censor-checkbox');
         const censorModeSelect = document.getElementById('censor-mode');
         const watermarkInput = document.getElementById('watermark-text');
         const btnApplyWm = document.getElementById('btn-apply-wm');
 
-        let appPhase = 'empty';
-        let currentStream = null;
-        let rawBase64Image = null;
-        let latestDownloadUrl = null;
-        let statusTimer = null;
+        // Salin overlay panduan e-KTP ke tahap cropper
+        cropperGuideClone.innerHTML = ktpGuideOverlay.innerHTML;
+        cropperGuideClone.className = ktpGuideOverlay.className;
 
-        let imgState = { x: 0, y: 0, scale: 1, rotation: 0 };
-        let minScale = 0.1;
-        let maxScale = 5.0;
+        // 3. State Aplikasi & Transformasi Kanvas
+        let appPhase = 'empty'; // 'empty' | 'camera' | 'adjust' | 'result'
+        let cameraStream = null;
+        let finalResultDataUrl = '';
+        let transform = { x: 0, y: 0, scale: 1, rotation: 0 };
 
-        const activePointers = new Map();
-        let interactionMode = null;
-        let dragStart = { x: 0, y: 0 };
-        let initialPinchDist = 0;
-        let initialScale = 1;
-        let initialCornerDist = 1;
-
-        function setTemporaryStatus(message, fallbackText, duration = 2600) {
-            if (statusTimer) clearTimeout(statusTimer);
-            workspaceStatus.textContent = message;
-            if (fallbackText) {
-                statusTimer = setTimeout(() => {
-                    workspaceStatus.textContent = fallbackText;
-                }, duration);
-            }
+        function getFormattedDate() {
+            const now = new Date();
+            const d = String(now.getDate()).padStart(2, '0');
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const y = now.getFullYear();
+            return `${d}/${m}/${y}`;
         }
 
-        function ensureGuideCloned() {
-            const cropperGuideContainer = document.getElementById('cropper-guide-clone');
-            if (!cropperGuideContainer.hasChildNodes()) {
-                const guideClone = document.getElementById('ktp-guide-overlay').cloneNode(true);
-                guideClone.id = '';
-                cropperGuideContainer.appendChild(guideClone);
+        // 4. Konfigurasi Skenario Cepat (Preset)
+        const PRESETS = {
+            job: {
+                fields: ['nik', 'ttl', 'alamat', 'ttd'],
+                watermark: `LAMARAN KERJA - ${getFormattedDate()}`
+            },
+            fintech: {
+                fields: ['alamat', 'ttd'],
+                watermark: `VERIFIKASI AKUN - ${getFormattedDate()}`
+            },
+            rental: {
+                fields: ['nik', 'ttl', 'ttd'],
+                watermark: `SEWA PROPERTI - ${getFormattedDate()}`
+            },
+            max: {
+                fields: ['nik', 'nama', 'ttl', 'alamat', 'foto', 'ttd'],
+                watermark: `DOKUMEN TERBATAS - ${getFormattedDate()}`
             }
-        }
+        };
 
-        function updateImageTransform() {
-            imageWrapper.style.transform = `translate(calc(-50% + ${imgState.x}px), calc(-50% + ${imgState.y}px)) rotate(${imgState.rotation}deg) scale(${imgState.scale})`;
-            const invScale = 1 / imgState.scale;
-            resizeHandles.forEach(handle => {
-                handle.style.transform = `scale(${invScale})`;
+        function applyPreset(presetKey, autoReprocess = true) {
+            const config = PRESETS[presetKey];
+            if (!config) return;
+
+            // Perbarui gaya tombol aktif vs non-aktif
+            presetButtons.forEach((btn) => {
+                const isActive = btn.dataset.preset === presetKey;
+                if (isActive) {
+                    btn.className = 'preset-btn h-9 px-4 rounded-full text-xs font-medium bg-slate-900 dark:bg-white text-white dark:text-slate-950 smooth-hover cursor-pointer';
+                } else {
+                    btn.className = 'preset-btn h-9 px-4 rounded-full text-xs font-medium bg-white dark:bg-obsidianElevated text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 smooth-hover cursor-pointer';
+                }
             });
-        }
 
-        function fitImageToStage() {
-            if (!imageToCrop.naturalWidth) return;
-            const stageW = uploadStage.clientWidth || 512;
-            const stageH = uploadStage.clientHeight || Math.round(512 / 1.586);
+            // Centang checkbox sesuai skenario
+            censorCheckboxes.forEach((cb) => {
+                cb.checked = config.fields.includes(cb.value);
+            });
 
-            const isRotated = Math.abs(imgState.rotation % 180) === 90;
-            const effW = isRotated ? imageToCrop.naturalHeight : imageToCrop.naturalWidth;
-            const effH = isRotated ? imageToCrop.naturalWidth : imageToCrop.naturalHeight;
+            // Isi teks watermark otomatis
+            watermarkInput.value = config.watermark;
 
-            const fitScale = Math.max(stageW / effW, stageH / effH);
-            minScale = fitScale * 0.25;
-            maxScale = fitScale * 4.5;
-
-            imgState.x = 0;
-            imgState.y = 0;
-            imgState.scale = fitScale;
-            updateImageTransform();
-        }
-
-        const stageObserver = new ResizeObserver(() => {
-            if (appPhase === 'upload' && imageToCrop.naturalWidth) {
-                fitImageToStage();
+            // Jika gambar sudah diproses sebelumnya, perbarui hasil secara otomatis
+            if (autoReprocess && appPhase === 'result') {
+                processKtpImage();
             }
+        }
+
+        presetButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                applyPreset(btn.dataset.preset, true);
+            });
         });
-        stageObserver.observe(uploadStage);
 
-        function getDistance(p1, p2) {
-            return Math.hypot(p2.clientX - p1.clientX, p2.clientY - p1.clientY);
-        }
+        // Inisialisasi default preset saat halaman dimuat
+        applyPreset('job', false);
 
-        function getStageCenter() {
-            const rect = uploadStage.getBoundingClientRect();
-            return {
-                x: rect.left + rect.width / 2 + imgState.x,
-                y: rect.top + rect.height / 2 + imgState.y
-            };
-        }
-
+        // 5. Manajemen Fase Tampilan (UI State Machine)
         function setPhase(phase) {
-            if (statusTimer) clearTimeout(statusTimer);
             appPhase = phase;
             emptyContainer.classList.add('hidden');
             cameraContainer.classList.add('hidden');
@@ -539,407 +524,326 @@
             btnSecondaryCamera.classList.add('hidden');
             btnSecondaryUpload.classList.add('hidden');
 
+            if (phase !== 'camera' && cameraStream) {
+                cameraStream.getTracks().forEach((t) => t.stop());
+                cameraStream = null;
+            }
+
             if (phase === 'empty') {
                 emptyContainer.classList.remove('hidden');
                 workspaceStatus.textContent = 'Siap menerima foto e-KTP';
-                btnPrimary.textContent = 'Unggah Foto KTP';
+                statusDot.className = 'w-2 h-2 rounded-full bg-trust shrink-0';
+                btnPrimaryAction.textContent = 'Unggah Foto KTP';
                 btnSecondaryCamera.classList.remove('hidden');
             } else if (phase === 'camera') {
                 cameraContainer.classList.remove('hidden');
-                workspaceStatus.textContent = 'Posisikan e-KTP di dalam bingkai biru';
-                btnPrimary.textContent = 'Ambil Foto KTP';
+                workspaceStatus.textContent = 'Posisikan e-KTP di dalam garis panduan';
+                statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0';
+                btnPrimaryAction.textContent = 'Ambil Foto';
                 btnSecondaryUpload.classList.remove('hidden');
-            } else if (phase === 'upload') {
+            } else if (phase === 'adjust') {
                 uploadContainer.classList.remove('hidden');
                 canvasTools.classList.remove('hidden');
-                workspaceStatus.textContent = 'Sesuaikan posisi dengan garis panduan';
-                btnPrimary.textContent = 'Sensor & Buat Watermark';
+                workspaceStatus.textContent = 'Sesuaikan posisi kartu dengan bingkai';
+                statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+                btnPrimaryAction.textContent = 'Proses & Sensor KTP';
                 btnSecondaryUpload.classList.remove('hidden');
                 btnSecondaryCamera.classList.remove('hidden');
             } else if (phase === 'result') {
                 resultContainer.classList.remove('hidden');
-                workspaceStatus.textContent = 'Selesai · Sensor dan watermark diterapkan';
-                btnPrimary.textContent = 'Unduh Hasil (.JPG)';
-                if (imageToCrop.src) {
-                    btnSecondaryAdjust.classList.remove('hidden');
-                }
+                workspaceStatus.textContent = 'e-KTP bersih & siap diunduh';
+                statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+                btnPrimaryAction.textContent = 'Unduh Hasil (.JPG)';
+                btnSecondaryAdjust.classList.remove('hidden');
                 btnSecondaryUpload.classList.remove('hidden');
-                btnSecondaryCamera.classList.remove('hidden');
             }
         }
-    
-        btnPrimary.addEventListener('click', () => {
+
+        // 6. Transformasi & Interaksi Kanvas (Geser, Zoom, Putar)
+        function updateImageTransform() {
+            imageWrapper.style.transform = `translate(calc(-50% + ${transform.x}px), calc(-50% + ${transform.y}px)) scale(${transform.scale}) rotate(${transform.rotation}deg)`;
+        }
+
+        function resetTransform() {
+            const stageW = uploadStage.clientWidth || 560;
+            const imgW = imageToCrop.naturalWidth || stageW;
+            const fitScale = Math.max(0.2, stageW / imgW);
+            transform = { x: 0, y: 0, scale: fitScale, rotation: 0 };
+            updateImageTransform();
+        }
+
+        btnResetPos.addEventListener('click', resetTransform);
+        btnRotateLeft.addEventListener('click', () => {
+            transform.rotation = (transform.rotation - 90) % 360;
+            updateImageTransform();
+        });
+        btnRotateRight.addEventListener('click', () => {
+            transform.rotation = (transform.rotation + 90) % 360;
+            updateImageTransform();
+        });
+
+        // Drag & Wheel Zoom di Kanvas
+        let isDragging = false;
+        let dragStart = { x: 0, y: 0 };
+        let initialPinchDist = null;
+        let initialPinchScale = 1;
+
+        uploadStage.addEventListener('pointerdown', (e) => {
+            if (e.target.classList.contains('resize-handle')) return;
+            isDragging = true;
+            dragStart = { x: e.clientX - transform.x, y: e.clientY - transform.y };
+            uploadStage.setPointerCapture(e.pointerId);
+        });
+
+        uploadStage.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            transform.x = e.clientX - dragStart.x;
+            transform.y = e.clientY - dragStart.y;
+            updateImageTransform();
+        });
+
+        uploadStage.addEventListener('pointerup', (e) => {
+            isDragging = false;
+            if (uploadStage.hasPointerCapture(e.pointerId)) {
+                uploadStage.releasePointerCapture(e.pointerId);
+            }
+        });
+
+        uploadStage.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const delta = e.deltaY < 0 ? 1.06 : 0.94;
+            transform.scale = Math.min(5, Math.max(0.15, transform.scale * delta));
+            updateImageTransform();
+        }, { passive: false });
+
+        // Pinch-to-zoom di perangkat sentuh
+        uploadStage.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 2) {
+                isDragging = false;
+                initialPinchDist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                initialPinchScale = transform.scale;
+            }
+        }, { passive: true });
+
+        uploadStage.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 2 && initialPinchDist) {
+                const dist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                transform.scale = Math.min(5, Math.max(0.15, initialPinchScale * (dist / initialPinchDist)));
+                updateImageTransform();
+            }
+        }, { passive: true });
+
+        uploadStage.addEventListener('touchend', () => {
+            initialPinchDist = null;
+        });
+
+        // Handle sudut biru untuk resize di desktop
+        document.querySelectorAll('.resize-handle').forEach((handle) => {
+            handle.addEventListener('pointerdown', (e) => {
+                e.stopPropagation();
+                const startX = e.clientX;
+                const startScale = transform.scale;
+                const dir = handle.dataset.handle.includes('e') ? 1 : -1;
+
+                function onMove(ev) {
+                    const diff = (ev.clientX - startX) * dir;
+                    transform.scale = Math.min(5, Math.max(0.15, startScale + diff / 250));
+                    updateImageTransform();
+                }
+                function onUp() {
+                    window.removeEventListener('pointermove', onMove);
+                    window.removeEventListener('pointerup', onUp);
+                }
+                window.addEventListener('pointermove', onMove);
+                window.addEventListener('pointerup', onUp);
+            });
+        });
+
+        // 7. Unggah File & Live Kamera
+        function loadImageIntoStage(src) {
+            imageToCrop.onload = () => {
+                setPhase('adjust');
+                requestAnimationFrame(() => resetTransform());
+            };
+            imageToCrop.src = src;
+        }
+
+        inputUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => loadImageIntoStage(ev.target.result);
+            reader.readAsDataURL(file);
+            inputUpload.value = '';
+        });
+
+        async function startCamera() {
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment', width: { ideal: 1600 }, height: { ideal: 1000 } },
+                    audio: false
+                });
+                videoFeed.srcObject = cameraStream;
+                setPhase('camera');
+            } catch (err) {
+                alert('Tidak dapat mengakses kamera. Pastikan izin kamera telah diberikan.');
+            }
+        }
+
+        function captureFromCamera() {
+            const tempCanvas = document.createElement('canvas');
+            const vw = videoFeed.videoWidth || 1280;
+            const vh = videoFeed.videoHeight || 800;
+            const targetRatio = 1.586;
+            let sx = 0, sy = 0, sw = vw, sh = vh;
+
+            if (vw / vh > targetRatio) {
+                sw = vh * targetRatio;
+                sx = (vw - sw) / 2;
+            } else {
+                sh = vw / targetRatio;
+                sy = (vh - sh) / 2;
+            }
+
+            tempCanvas.width = 1400;
+            tempCanvas.height = Math.round(1400 / targetRatio);
+            const ctx = tempCanvas.getContext('2d');
+            ctx.drawImage(videoFeed, sx, sy, sw, sh, 0, 0, tempCanvas.width, tempCanvas.height);
+            loadImageIntoStage(tempCanvas.toDataURL('image/jpeg', 0.92));
+        }
+
+        // 8. Render Hasil Kalibrasi Kanvas & Kirim ke Backend (/proses-ktp)
+        function renderCroppedBase64() {
+            const stageW = uploadStage.clientWidth;
+            const stageH = uploadStage.clientHeight;
+            const outW = 1400;
+            const outH = Math.round(outW / 1.586);
+            const ratio = outW / stageW;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = outW;
+            canvas.height = outH;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, outW, outH);
+
+            ctx.save();
+            ctx.translate((stageW / 2 + transform.x) * ratio, (stageH / 2 + transform.y) * ratio);
+            ctx.rotate((transform.rotation * Math.PI) / 180);
+            ctx.scale(transform.scale * ratio, transform.scale * ratio);
+            ctx.drawImage(
+                imageToCrop,
+                -imageToCrop.naturalWidth / 2,
+                -imageToCrop.naturalHeight / 2
+            );
+            ctx.restore();
+
+            return canvas.toDataURL('image/jpeg', 0.88);
+        }
+
+        async function processKtpImage() {
+            if (!imageToCrop.src) return;
+
+            setPhase('result');
+            loadingOverlay.classList.remove('hidden');
+            integrityBar.classList.add('hidden');
+            workspaceStatus.textContent = 'Menyensor & menyematkan watermark...';
+
+            const croppedPayload = renderCroppedBase64();
+            const selectedFields = Array.from(censorCheckboxes)
+                .filter((cb) => cb.checked)
+                .map((cb) => cb.value);
+
+            try {
+                const response = await fetch('/proses-ktp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        image: croppedPayload,
+                        fields: selectedFields,
+                        mode: censorModeSelect.value,
+                        watermark: watermarkInput.value
+                    })
+                });
+
+                const result = await response.json();
+                if (!response.ok || result.status !== 'success') {
+                    throw new Error(result.message || 'Gagal memproses gambar.');
+                }
+
+                finalResultDataUrl = result.result_image;
+                resultImage.src = finalResultDataUrl;
+                sha256Display.textContent = result.sha256;
+                integrityBar.classList.remove('hidden');
+                workspaceStatus.textContent = 'e-KTP bersih & siap diunduh';
+            } catch (err) {
+                alert(err.message || 'Terjadi kesalahan saat memproses e-KTP.');
+                setPhase('adjust');
+            } finally {
+                loadingOverlay.classList.add('hidden');
+            }
+        }
+
+        // 9. Event Listener Tombol Aksi Utama & Sekunder
+        btnPrimaryAction.addEventListener('click', () => {
             if (appPhase === 'empty') {
                 inputUpload.click();
             } else if (appPhase === 'camera') {
                 captureFromCamera();
-            } else if (appPhase === 'upload') {
-                confirmUploadPosition();
-            } else if (appPhase === 'result' && latestDownloadUrl) {
+            } else if (appPhase === 'adjust') {
+                processKtpImage();
+            } else if (appPhase === 'result' && finalResultDataUrl) {
                 const link = document.createElement('a');
-                link.href = latestDownloadUrl;
-                link.download = 'JagaKTP-Tersensor.jpg';
+                link.href = finalResultDataUrl;
+                link.download = `JagaKTP_${Date.now()}.jpg`;
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
             }
         });
 
-        // Tombol Sekunder "Sesuaikan posisi" di Fase Hasil
-        btnSecondaryAdjust.addEventListener('click', () => {
-            if (!imageToCrop.src) return;
-            ensureGuideCloned();
-            setPhase('upload');
-            requestAnimationFrame(updateImageTransform);
-        });
-
         btnSecondaryCamera.addEventListener('click', startCamera);
-        btnSecondaryUpload.addEventListener('click', () => {
-            stopCamera();
-            inputUpload.value = '';
-            inputUpload.click();
-        });
+        btnSecondaryUpload.addEventListener('click', () => inputUpload.click());
+        btnSecondaryAdjust.addEventListener('click', () => setPhase('adjust'));
 
-        // 1. Kamera
-        async function startCamera() {
-            stopCamera();
-            setPhase('camera');
-            try {
-                currentStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 800 } },
-                    audio: false
-                });
-                videoFeed.srcObject = currentStream;
-            } catch (err) {
-                alert('Kamera tidak tersedia atau izin ditolak. Silakan unggah foto dari perangkat Anda.');
-                setPhase('empty');
-            }
-        }
-
-        function stopCamera() {
-            if (currentStream) {
-                currentStream.getTracks().forEach(track => track.stop());
-                currentStream = null;
-            }
-        }
-
-        function captureFromCamera() {
-            if (!videoFeed.videoWidth) return;
-            const tempCanvas = document.createElement('canvas');
-            const targetAspect = 1.586;
-            const vw = videoFeed.videoWidth;
-            const vh = videoFeed.videoHeight;
-            const vAspect = vw / vh;
-
-            let sx = 0, sy = 0, sWidth = vw, sHeight = vh;
-            if (vAspect > targetAspect) {
-                sWidth = vh * targetAspect;
-                sx = (vw - sWidth) / 2;
-            } else {
-                sHeight = vw / targetAspect;
-                sy = (vh - sHeight) / 2;
-            }
-
-            tempCanvas.width = 1000;
-            tempCanvas.height = Math.round(1000 / targetAspect);
-            tempCanvas.getContext('2d').drawImage(videoFeed, sx, sy, sWidth, sHeight, 0, 0, tempCanvas.width, tempCanvas.height);
-
-            const capturedDataUrl = tempCanvas.toDataURL('image/jpeg', 0.92);
-            rawBase64Image = capturedDataUrl;
-
-            // Simpan ke imageToCrop agar tombol "Sesuaikan posisi" tetap berfungsi untuk foto kamera
-            imgState = { x: 0, y: 0, scale: 1, rotation: 0 };
-            imageToCrop.onload = () => {
-                fitImageToStage();
-            };
-            imageToCrop.src = capturedDataUrl;
-
-            stopCamera();
-            sendToPythonBackend();
-        }
-
-        // 2. Upload & Validasi File
-        inputUpload.addEventListener('change', function (e) {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            if (!file.type.startsWith('image/')) {
-                alert('Format tidak didukung. Pilih file gambar JPG, PNG, atau WEBP.');
-                inputUpload.value = '';
-                return;
-            }
-            if (file.size > 10 * 1024 * 1024) {
-                alert('Ukuran file melebihi batas 10 MB.');
-                inputUpload.value = '';
-                return;
-            }
-
-            stopCamera();
-            ensureGuideCloned();
-            setPhase('upload');
-
-            const reader = new FileReader();
-            reader.onload = function (event) {
-                imgState = { x: 0, y: 0, scale: 1, rotation: 0 };
-                imageToCrop.onload = () => {
-                    requestAnimationFrame(fitImageToStage);
-                };
-                imageToCrop.src = event.target.result;
-            };
-            reader.readAsDataURL(file);
-        });
-
-        // Gesture & Corner Handles
-        resizeHandles.forEach(handle => {
-            handle.addEventListener('pointerdown', (e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                interactionMode = 'resize';
-                initialScale = imgState.scale;
-                const center = getStageCenter();
-                initialCornerDist = Math.max(10, Math.hypot(e.clientX - center.x, e.clientY - center.y));
-                uploadStage.setPointerCapture(e.pointerId);
+        // Pembaruan otomatis saat pengaturan sensor/watermark diubah pada fase hasil
+        censorCheckboxes.forEach((cb) => {
+            cb.addEventListener('change', () => {
+                if (appPhase === 'result') processKtpImage();
             });
         });
-
-        uploadStage.addEventListener('pointerdown', (e) => {
-            if (interactionMode === 'resize') return;
-            e.preventDefault();
-            activePointers.set(e.pointerId, e);
-            uploadStage.setPointerCapture(e.pointerId);
-
-            if (activePointers.size === 1) {
-                interactionMode = 'pan';
-                dragStart = { x: e.clientX - imgState.x, y: e.clientY - imgState.y };
-            } else if (activePointers.size === 2) {
-                interactionMode = 'pinch';
-                const [p1, p2] = Array.from(activePointers.values());
-                initialPinchDist = Math.max(10, getDistance(p1, p2));
-                initialScale = imgState.scale;
-            }
-        });
-
-        uploadStage.addEventListener('pointermove', (e) => {
-            if (interactionMode === 'resize') {
-                const center = getStageCenter();
-                const currentDist = Math.hypot(e.clientX - center.x, e.clientY - center.y);
-                const newScale = initialScale * (currentDist / initialCornerDist);
-                imgState.scale = Math.min(Math.max(newScale, minScale), maxScale);
-                updateImageTransform();
-                return;
-            }
-
-            if (!activePointers.has(e.pointerId)) return;
-            activePointers.set(e.pointerId, e);
-
-            if (interactionMode === 'pan' && activePointers.size === 1) {
-                imgState.x = e.clientX - dragStart.x;
-                imgState.y = e.clientY - dragStart.y;
-                updateImageTransform();
-            } else if (interactionMode === 'pinch' && activePointers.size === 2) {
-                const [p1, p2] = Array.from(activePointers.values());
-                const currentDist = getDistance(p1, p2);
-                const newScale = initialScale * (currentDist / initialPinchDist);
-                imgState.scale = Math.min(Math.max(newScale, minScale), maxScale);
-                updateImageTransform();
-            }
-        });
-
-        function endPointerInteraction(e) {
-            activePointers.delete(e.pointerId);
-            if (uploadStage.hasPointerCapture(e.pointerId)) {
-                uploadStage.releasePointerCapture(e.pointerId);
-            }
-            if (activePointers.size === 1) {
-                const rem = Array.from(activePointers.values())[0];
-                interactionMode = 'pan';
-                dragStart = { x: rem.clientX - imgState.x, y: rem.clientY - imgState.y };
-            } else if (activePointers.size === 0) {
-                interactionMode = null;
-            }
-        }
-
-        uploadStage.addEventListener('pointerup', endPointerInteraction);
-        uploadStage.addEventListener('pointercancel', endPointerInteraction);
-
-        document.getElementById('btn-rotate-left').addEventListener('click', () => {
-            imgState.rotation = (imgState.rotation - 90) % 360;
-            fitImageToStage();
-        });
-        document.getElementById('btn-rotate-right').addEventListener('click', () => {
-            imgState.rotation = (imgState.rotation + 90) % 360;
-            fitImageToStage();
-        });
-        document.getElementById('btn-reset-pos').addEventListener('click', () => {
-            imgState.rotation = 0;
-            fitImageToStage();
-        });
-
-        function confirmUploadPosition() {
-            if (!imageToCrop.src) return;
-            const outputW = 1000;
-            const outputH = Math.round(1000 / 1.586);
-            const ratio = outputW / uploadStage.clientWidth;
-
-            const canvas = document.createElement('canvas');
-            canvas.width = outputW;
-            canvas.height = outputH;
-            const ctx = canvas.getContext('2d');
-
-            ctx.fillStyle = '#06080D';
-            ctx.fillRect(0, 0, outputW, outputH);
-
-            ctx.save();
-            ctx.translate((outputW / 2) + (imgState.x * ratio), (outputH / 2) + (imgState.y * ratio));
-            ctx.rotate((imgState.rotation * Math.PI) / 180);
-            ctx.scale(imgState.scale * ratio, imgState.scale * ratio);
-            ctx.drawImage(imageToCrop, -imageToCrop.naturalWidth / 2, -imageToCrop.naturalHeight / 2);
-            ctx.restore();
-
-            rawBase64Image = canvas.toDataURL('image/jpeg', 0.92);
-            sendToPythonBackend();
-        }
-
-        // 3. Komunikasi Backend Python
-        async function sendToPythonBackend(customSuccessMsg = null) {
-            if (!rawBase64Image) return;
-
-            setPhase('result');
-            loadingOverlay.classList.remove('hidden');
-            workspaceStatus.textContent = 'Memproses gambar...';
-
-            const selectedFields = Array.from(censorCheckboxes)
-                .filter(cb => cb.checked)
-                .map(cb => cb.value);
-
-            const payload = {
-                image: rawBase64Image,
-                fields: selectedFields,
-                watermark: watermarkInput.value,
-                mode: censorModeSelect.value
-            };
-
-            try {
-                const response = await fetch('/proses-ktp', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const data = await response.json();
-                if (data.status === 'success') {
-                    resultImage.src = data.result_image;
-                    latestDownloadUrl = data.result_image;
-
-                    if (data.sha256) {
-                        sha256Display.textContent = data.sha256;
-                        integrityBar.classList.remove('hidden');
-                    }
-
-                    const defaultMsg = `Selesai · ${selectedFields.length} bagian disensor`;
-                    if (customSuccessMsg) {
-                        setTemporaryStatus(customSuccessMsg, defaultMsg, 2600);
-                    } else {
-                        workspaceStatus.textContent = defaultMsg;
-                    }
-                } else {
-                    alert(data.message || 'Terjadi kesalahan saat memproses gambar.');
-                    workspaceStatus.textContent = 'Gagal memproses gambar';
-                }
-            } catch (error) {
-                console.error(error);
-                alert('Gagal terhubung ke server. Periksa koneksi internet Anda.');
-                workspaceStatus.textContent = 'Koneksi terputus';
-            } finally {
-                loadingOverlay.classList.add('hidden');
-            }
-        }
-        sha25
-        // Trigger Kontrol Sensor & Watermark + Umpan Balik Tombol Terapkan
-        censorCheckboxes.forEach(cb => cb.addEventListener('change', () => {
-            if (rawBase64Image) sendToPythonBackend();
-        }));
         censorModeSelect.addEventListener('change', () => {
-            if (rawBase64Image) sendToPythonBackend();
+            if (appPhase === 'result') processKtpImage();
         });
-
-        function handleApplyWatermark() {
-            if (rawBase64Image) {
-                sendToPythonBackend('Watermark diperbarui');
-            } else {
-                const fallback = appPhase === 'upload'
-                    ? 'Sesuaikan posisi dengan garis panduan'
-                    : 'Siap menerima foto e-KTP';
-                setTemporaryStatus('Teks watermark disimpan — unggah foto untuk melihat hasil', fallback, 3000);
-            }
-        }
-
-        btnApplyWm.addEventListener('click', handleApplyWatermark);
-        watermarkInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                handleApplyWatermark();
+        btnApplyWm.addEventListener('click', () => {
+            if (appPhase === 'result') {
+                processKtpImage();
+            } else if (appPhase === 'adjust') {
+                processKtpImage();
             }
         });
 
-        // 4. Skenario Preset & Tanggal Otomatis
-        function getFormattedToday() {
-            const now = new Date();
-            const day = String(now.getDate()).padStart(2, '0');
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const year = now.getFullYear();
-            return `${day}-${month}-${year}`;
-        }
-
-        const CENSOR_PRESETS = {
-            job: {
-                fields: ['nik', 'ttl', 'alamat', 'ttd'],
-                watermark: (tgl) => `Verifikasi Lamaran Kerja - Tidak untuk keperluan lain (${tgl})`
-            },
-            fintech: {
-                fields: ['ttd'],
-                watermark: (tgl) => `Verifikasi Akun Keuangan / KYC - Berlaku pada ${tgl}`
-            },
-            rental: {
-                fields: ['nik', 'ttl', 'ttd'],
-                watermark: (tgl) => `Jaminan Sewa / Administrasi Properti - Tanggal ${tgl}`
-            },
-            max: {
-                fields: ['nik', 'nama', 'ttl', 'alamat', 'foto', 'ttd'],
-                watermark: (tgl) => `Salinan Terbatas - Dokumen Pribadi (${tgl})`
+        // 10. Salin Hash SHA-256
+        btnCopySha256.addEventListener('click', async () => {
+            const rawHash = sha256Display.textContent.trim();
+            if (!rawHash) return;
+            try {
+                await navigator.clipboard.writeText(`SHA256:${rawHash}`);
+                copySha256Badge.textContent = 'Tersalin';
+                setTimeout(() => {
+                    copySha256Badge.textContent = 'Salin';
+                }, 2000);
+            } catch (err) {
+                copySha256Badge.textContent = 'Gagal';
             }
-        };
-
-        const presetButtons = document.querySelectorAll('.preset-btn');
-
-        function applyPreset(presetKey) {
-            const config = CENSOR_PRESETS[presetKey];
-            if (!config) return;
-
-            censorCheckboxes.forEach(cb => {
-                cb.checked = config.fields.includes(cb.value);
-            });
-
-            watermarkInput.value = config.watermark(getFormattedToday());
-
-            presetButtons.forEach(btn => {
-                const isActive = btn.dataset.preset === presetKey;
-                btn.className = isActive
-                    ? 'preset-btn h-9 px-4 rounded-full text-xs font-medium bg-slate-900 dark:bg-white text-white dark:text-slate-950 smooth-hover'
-                    : 'preset-btn h-9 px-4 rounded-full text-xs font-medium bg-white dark:bg-obsidianElevated text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 smooth-hover';
-            });
-
-            if (rawBase64Image) {
-                sendToPythonBackend('Skenario diperbarui');
-            }
-        }
-
-        presetButtons.forEach(btn => {
-            btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
         });
-
-        // Inisialisasi Awal
-        watermarkInput.value = CENSOR_PRESETS.job.watermark(getFormattedToday());
-        setPhase('empty');
     </script>
 </body>
 </html>

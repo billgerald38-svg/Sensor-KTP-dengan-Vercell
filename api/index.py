@@ -6,7 +6,7 @@ import base64
 import hashlib
 from flask import Flask, render_template, request, jsonify
 from PIL import Image, ImageDraw, ImageFont, ImageOps
-import secrets #secrets lebih aman dari random karena bukan PS rng
+import secrets #secrets lebih aman dari random karena bukan PSRNG melainkan CSPRNG
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 app = Flask(__name__, template_folder=os.path.join(BASE_DIR, 'templates'))
