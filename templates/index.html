@@ -718,10 +718,11 @@
             loadImageIntoStage(tempCanvas.toDataURL('image/jpeg', 0.92));
         }
 
-        // 8. Render Hasil Kalibrasi Kanvas & Kirim ke Backend (/proses-ktp)
+ // 8. Render Hasil Kalibrasi Kanvas & Kirim ke Backend (/proses-ktp)
         function renderCroppedBase64() {
-            const stageW = uploadStage.clientWidth;
-            const stageH = uploadStage.clientHeight;
+            // Pastikan dibaca SEBELUM uploadContainer disembunyikan (agar clientWidth != 0)
+            const stageW = uploadStage.clientWidth || 560;
+            const stageH = uploadStage.clientHeight || Math.round(stageW / 1.586);
             const outW = 1400;
             const outH = Math.round(outW / 1.586);
             const ratio = outW / stageW;
@@ -734,14 +735,20 @@
             ctx.fillStyle = '#000000';
             ctx.fillRect(0, 0, outW, outH);
 
+            // Gunakan dimensi aktual elemen img di DOM agar sinkron 100% dengan apa yang dilihat user
+            const imgW = imageToCrop.offsetWidth || imageToCrop.naturalWidth;
+            const imgH = imageToCrop.offsetHeight || imageToCrop.naturalHeight;
+
             ctx.save();
             ctx.translate((stageW / 2 + transform.x) * ratio, (stageH / 2 + transform.y) * ratio);
             ctx.rotate((transform.rotation * Math.PI) / 180);
             ctx.scale(transform.scale * ratio, transform.scale * ratio);
             ctx.drawImage(
                 imageToCrop,
-                -imageToCrop.naturalWidth / 2,
-                -imageToCrop.naturalHeight / 2
+                -imgW / 2,
+                -imgH / 2,
+                imgW,
+                imgH
             );
             ctx.restore();
 
@@ -751,12 +758,19 @@
         async function processKtpImage() {
             if (!imageToCrop.src) return;
 
+            // 1. Jika sedang di fase 'adjust', tangkap hasil crop kanvas TERLEBIH DAHULU sebelum disembunyikan
+            let croppedPayload = imageToCrop.dataset.lastCropped || '';
+            if (appPhase === 'adjust' || !croppedPayload) {
+                croppedPayload = renderCroppedBase64();
+                imageToCrop.dataset.lastCropped = croppedPayload;
+            }
+
+            // 2. Baru beralih ke fase 'result' setelah payload gambar selesai dirender
             setPhase('result');
             loadingOverlay.classList.remove('hidden');
             integrityBar.classList.add('hidden');
             workspaceStatus.textContent = 'Menyensor & menyematkan watermark...';
 
-            const croppedPayload = renderCroppedBase64();
             const selectedFields = Array.from(censorCheckboxes)
                 .filter((cb) => cb.checked)
                 .map((cb) => cb.value);
@@ -790,7 +804,7 @@
                 loadingOverlay.classList.add('hidden');
             }
         }
-
+        
         // 9. Event Listener Tombol Aksi Utama & Sekunder
         btnPrimaryAction.addEventListener('click', () => {
             if (appPhase === 'empty') {
